@@ -33,7 +33,10 @@ sptest test sourcemod/scripting/nodex_test.sp
   still needs a TF2 server.
 
 CI runs the tests on every push and pull request (`.github/workflows/run-tests.yml`, which calls sptest's reusable
-workflow `sptest.yml`). `.github/workflows/sourcemod.yml` compiles on every push with `rumblefrog/setup-sp` (1.12.x).
+workflow `sptest.yml`), once per Valve Source game sptest can run as (`tf`, `cstrike`, `csgo`, `dod`, `hl2mp`,
+`left4dead`, `left4dead2`, `swarm`, `portal2`): the `sourcemod` job's matrix passes each game's folder as the
+workflow's `game` input. The plugin uses no game-specific natives, so the same tests hold on every one of them; a test
+that only makes sense on some games checks `GetEngineVersion()` and calls `SPTest_Skip`. `.github/workflows/sourcemod.yml` compiles on every push with `rumblefrog/setup-sp` (1.12.x).
 A tag `sourcemod-v<version>` publishes a release zip:
 - the compiled plugin;
 - the plugin's sources (`nodex.sp` and `nodex/`);

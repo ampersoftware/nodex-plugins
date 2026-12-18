@@ -15,9 +15,34 @@ concurrency:
 
 jobs:
   sourcemod:
-    name: SourceMod
+    strategy:
+      fail-fast: false
+      matrix:
+        # Valve's Source games that sptest can run as.
+        game:
+          - name: Team Fortress 2
+            folder: tf
+          - name: Counter-Strike Source
+            folder: cstrike
+          - name: Counter-Strike Global Offensive
+            folder: csgo
+          - name: Day of Defeat Source
+            folder: dod
+          - name: Half-Life 2 Deathmatch
+            folder: hl2mp
+          - name: Left 4 Dead
+            folder: left4dead
+          - name: Left 4 Dead 2
+            folder: left4dead2
+          - name: Alien Swarm
+            folder: swarm
+          - name: Portal 2
+            folder: portal2
+
+    name: SourceMod (${{ matrix.game.name }})
     uses: ampersoftware/sptest/.github/workflows/sptest.yml@main
     with:
       paths: sourcemod/scripting/...
       sourcemod: '1.12'
+      game: ${{ matrix.game.folder }}
       coverage: true
