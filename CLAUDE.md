@@ -1,0 +1,46 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A monorepo of game-server plugins that report in-game events to the Nodex agent, the daemon that runs the game
+servers.
+
+**This repository is public.** Nothing in it, including code, comments, docs, commit messages and PR text, may mention
+private repositories (the agent's or the panel's source, file paths or internals), local machines, local paths or
+personal details. Describe the agent only by its public API, as the root `README.md` does.
+
+Each top-level folder is one plugin platform, with its own `CLAUDE.md`, `README.md` and CI workflow
+(`.github/workflows/<platform>.yml`):
+
+| Folder | Platform | Games |
+|---|---|---|
+| `sourcemod/` | SourceMod 1.12 | Team Fortress 2 |
+
+The root `README.md` documents the agent's plugins API. Keep it in step with the agent whenever the contract changes.
+
+## The agent contract
+
+Every plugin speaks the same API: `POST <url>/v1/events` with `Authorization: Bearer <token>` and a body of
+`{"type": ..., "payload": {...}}`. The root `README.md` documents the payloads, limits and status codes.
+
+Rules that hold for every plugin:
+- **Event types:** the agent only accepts `player_joined`, `player_left` and `chat_message`. Any other type is a 422,
+  so a new event needs a handler in the agent first.
+- **Payload fields:** the agent ignores unknown payload fields, so extra fields are safe.
+- **Token:** the agent issues a new plugin token (`<server id>.<secret>`) on every server start and revokes it when the
+  server goes offline. A plugin must never cache it across restarts.
+- **URL and token delivery:** the agent passes both to the server as the environment variables `NODEX_PLUGIN_URL` and
+  `NODEX_PLUGIN_TOKEN`. It can also write them into a template's config files through variables bound to
+  `plugin-url` and `plugin-token`, before every start. Use the config route on platforms that can't read environment
+  variables.
+- **Status codes:** 204 means the event was taken. 401 and 422 will never succeed, so drop the event. 429, 5xx and no
+  answer can be retried.
+
+## Adding a platform
+
+Add:
+- a top-level folder for the plugin, with its own `CLAUDE.md` and `README.md`;
+- a CI workflow that compiles on every push and publishes a release on a tag `<platform>-v<version>`;
+- a row in the table in the root `README.md`.

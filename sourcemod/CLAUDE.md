@@ -1,0 +1,68 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this directory: the SourceMod
+plugin for Team Fortress 2. The repo-wide agent contract is in the root `CLAUDE.md`.
+
+## Building
+
+Compile with `spcomp` from a SourceMod 1.12 package (`https://sm.alliedmods.net/smdrop/1.12/`). From the repo root,
+run:
+
+```shell
+<sm>/addons/sourcemod/scripting/spcomp.exe -i<sm>/addons/sourcemod/scripting/include -isourcemod/scripting/include -o<out>/nodex.smx sourcemod/scripting/nodex.sp -E
+```
+
+`-E` treats warnings as errors, as CI does. There are no tests. Verifying a change means compiling it, and anything
+beyond that needs a real TF2 server.
+
+CI (`.github/workflows/sourcemod.yml`) compiles on every push with `rumblefrog/setup-sp` (1.12.x). A tag
+`sourcemod-v<version>` publishes a release zip:
+- the compiled plugin;
+- the plugin's sources (`nodex.sp` and `nodex/`);
+- the Linux REST in Pawn extension at `RIPEXT_VERSION`.
+
+Bump `PLUGIN_VERSION` in `scripting/nodex.sp` to match the tag.
+
+## Configuration
+
+SourcePawn can't read environment variables, so the plugin gets the agent's URL and token from
+`cfg/sourcemod/nodex.cfg`, through the cvars `sm_nodex_url` and `sm_nodex_token`. The agent writes that file before
+every start. For this, the TF2 template declares `tf/cfg/sourcemod/nodex.cfg` with the `valve-cfg` parser, and
+variables bound to `plugin-url` and `plugin-token`. Both cvars are `FCVAR_PROTECTED | FCVAR_DONTRECORD`.
+`AutoExecConfig(false, ...)` executes the file without creating it, because the agent owns it.
+
+## Architecture
+
+- `scripting/nodex.sp` is the game side. It creates the cvars, hooks the game, tracks players and builds event
+  payloads.
+- `scripting/nodex/client.sp` is the agent client, `#include`d into `nodex.sp` (not a separate plugin). It is an
+  **outbox**:
+  - requests go out one at a time, in order;
+  - no answer, 429 and 5xx are retried with backoff (1 s doubling to 30 s) and hold back the requests after them;
+  - any other non-2xx is dropped;
+  - at most 256 requests are queued.
+
+  New endpoints are thin wrappers over `Nodex_Post(path, body, label)`, like `Nodex_SendEvent`.
+- **Player tracking:**
+  - A player is tracked by **userid**, never by client index, because a userid survives a map change while
+    `OnClientPostAdminCheck` and `OnClientDisconnect` fire again on every map change.
+  - Joins are reported once per userid. Leaves are reported only from the `player_disconnect` game event, and only for
+    a reported join.
+  - Bots are never reported. On a reload, the plugin records the players already in game without reporting them.
+  - `id` is the SteamID64, left out until Steam validates the player.
+- **Requests that need an answer:** SourcePawn runs on the game thread, so a blocking request would freeze the
+  server. Use a callback, and pass the userid as the callback's value (never the client index). When the game must
+  wait for the answer, hold the game step with SourceMod's mechanisms (e.g. `OnClientPreAdminCheck` returning
+  `Plugin_Handled` and later `NotifyPostAdminCheck`). This is not built yet; keep it apart from the outbox, with no
+  queueing and no automatic retries.
+
+## Conventions
+
+- New-style SourcePawn (`#pragma semicolon 1`, `#pragma newdecls required`), 4-space indentation.
+- Every function that is not a SourceMod forward is prefixed `Nodex_`, callbacks included (`Nodex_On…`). Client
+  internals use `Nodex_Client…`.
+- JSON handles are owned explicitly: functions that take a `JSONObject` document that they take ownership and
+  `delete` it. ripext frees an `HTTPRequest` itself after `Post`/`Get`.
+- The REST in Pawn includes are vendored in `scripting/include/` (version 1.3.2). When upgrading, update them together
+  with `RIPEXT_VERSION` in the workflow.
+- Comments explain why something is done, not what it does. Log messages are lowercase sentences.
