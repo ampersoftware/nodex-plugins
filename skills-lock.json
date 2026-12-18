@@ -27,6 +27,13 @@
       "skillPath": "skills/pull-requests/SKILL.md",
       "source": "ampersoftware/skills",
       "sourceType": "github"
+    },
+    "sptest-testing": {
+      "commit": "d3007269c9c34e3811b2388b5c18a757b9a4e173",
+      "computedHash": "045df3810ab384fa96c98a5e918a36fccac09ea5591fd496cc56af572931e514",
+      "skillPath": "skills/sptest-testing/SKILL.md",
+      "source": "ampersoftware/sptest",
+      "sourceType": "github"
     }
   },
   "version": 2
