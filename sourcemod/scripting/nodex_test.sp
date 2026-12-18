@@ -1,6 +1,6 @@
 #include "nodex.sp"
 #include <sptest>
-#include <sptest_ripext>
+#include <sptest/ripext>
 #include <sdktools>
 
 #define TEST_URL   "http://agent.test:8080"

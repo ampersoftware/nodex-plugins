@@ -346,6 +346,7 @@ native void  SPTest_AddLibrary(const char[] name);
  *     #include <sptest/tf2attributes>   // TF2 Attributes
  *     #include <sptest/tf_econ_data>    // TF Econ Data
  *     #include <sptest/tf2items>        // TF2Items
+ *     #include <sptest/ripext>          // REST in Pawn (JSON and HTTP)
  *
  * A fake puts itself in place in a public named __sptest_setup_<name>, which
  * the runner calls before BeforePluginStart. Write fakes of your own the same
