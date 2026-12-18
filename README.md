@@ -1,6 +1,26 @@
-# Nodex Game Plugins
+<p align="center">
+  <img src="art/nodex_github.png" alt="Nodex">
+</p>
 
-[![SourceMod](https://github.com/ampersoftware/nodex-plugins/actions/workflows/sourcemod.yml/badge.svg)](https://github.com/ampersoftware/nodex-plugins/actions/workflows/sourcemod.yml)
+<p align="center">
+  <strong>Game-server plugins that report players and chat to the Nodex agent.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ampersoftware/nodex-plugins/actions/workflows/run-tests.yml"><img src="https://github.com/ampersoftware/nodex-plugins/actions/workflows/run-tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://github.com/ampersoftware/nodex-plugins/actions/workflows/sourcemod.yml"><img src="https://github.com/ampersoftware/nodex-plugins/actions/workflows/sourcemod.yml/badge.svg" alt="SourceMod"></a>
+  <a href="https://github.com/ampersoftware/nodex-plugins/releases"><img src="https://img.shields.io/github/v/release/ampersoftware/nodex-plugins" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+</p>
+
+<p align="center">
+  <a href="#plugins">Plugins</a> ·
+  <a href="#installation">Installation</a> ·
+  <a href="#plugins-api">Plugins API</a> ·
+  <a href="#contributing">Contributing</a>
+</p>
+
+---
 
 Nodex is a control panel for running dedicated game servers on your own hardware. The agent on each node runs the servers, but it only sees them from the outside, through their consoles and query ports. These plugins run inside the game. They report players joining and leaving, and chat, to the agent, which passes it on to the panel.
 
@@ -53,3 +73,22 @@ What the agent's answer tells a plugin to do:
 | 422               | The type is unknown, or the payload does not validate | drop the event    |
 | 429               | The server sent more than 600 requests in a minute    | retry later       |
 | 5xx, or no answer | The agent could not take it                           | retry later       |
+
+# Contributing
+
+Issues and pull requests are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) covers setting up, the checks every pull request must pass and the conventions the plugins follow. In short, for the SourceMod plugin:
+
+```shell
+go install github.com/ampersoftware/sptest/cmd/sptest@latest
+sptest test sourcemod/scripting/...   # the first run downloads the SourceMod 1.12 toolchain
+```
+
+To report a security issue, follow [`SECURITY.md`](SECURITY.md) instead of opening an issue.
+
+# License
+
+The plugins are open source under the [MIT license](LICENSE).
+
+# Acknowledgements
+
+The plugins are not affiliated with AlliedModders or Valve. SourceMod and SourcePawn are the work of [AlliedModders](https://www.sourcemod.net/). The SourceMod plugin talks HTTP through [REST in Pawn](https://github.com/ErikMinekus/sm-ripext) and is tested with [sptest](https://github.com/ampersoftware/sptest).
