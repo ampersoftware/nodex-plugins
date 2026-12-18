@@ -24,13 +24,13 @@
 
 enum struct RipextFakeRequest
 {
-    char     url[512];
-    char     authorization[512];
-    int      timeout;
-    bool     posted;
-    bool     answered;
-    char     body[RIPEXT_FAKE_BODY_LENGTH];
-    any      value;
+    char url[512];
+    char authorization[512];
+    int  timeout;
+    bool posted;
+    bool answered;
+    char body[RIPEXT_FAKE_BODY_LENGTH];
+    any  value;
 }
 
 // Every HTTPRequest the plugin created, in order. An HTTPRequest is its index here, plus one.
@@ -86,7 +86,7 @@ stock void RipextFake_GetRequest(int index, RipextFakeRequest request)
         }
     }
 
-    Fail("expected a posted request #%d, the plugin posted %d", index, posted);
+    SPTest_Fail("expected a posted request #%d, the plugin posted %d", index, posted);
 }
 
 /**
@@ -96,7 +96,7 @@ stock void RipextFake_AssertBody(int index, const char[] expected)
 {
     RipextFakeRequest request;
     RipextFake_GetRequest(index, request);
-    AssertStrEquals(expected, request.body, "body of request #%d", index);
+    SPTest_AssertStrEquals(expected, request.body, "body of request #%d", index);
 }
 
 /**
@@ -121,7 +121,7 @@ stock HTTPResponse RipextFake_Answer(int status, any &value = 0)
         return view_as<HTTPResponse>(i + 1);
     }
 
-    Fail("expected a request waiting for an answer, there is none");
+    SPTest_Fail("expected a request waiting for an answer, there is none");
     return view_as<HTTPResponse>(0);
 }
 
@@ -266,7 +266,7 @@ static void RipextFake_HTTPRequestPost(HTTPRequest request, JSON data, HTTPReque
 
     if (stored.posted)
     {
-        Fail("the plugin posted an HTTPRequest twice, which ripext had freed after the first");
+        SPTest_Fail("the plugin posted an HTTPRequest twice, which ripext had freed after the first");
     }
 
     stored.posted = true;
@@ -285,14 +285,14 @@ public void __sptest_setup_ripext()
     g_RipextFakeRequests = new ArrayList(sizeof(RipextFakeRequest));
     g_RipextFakeStatus   = HTTPStatus_Invalid;
 
-    MockNativeIfUsed("JSONObject.JSONObject", RipextFake_JSONObject);
-    MockNativeIfUsed("JSONObject.SetString", RipextFake_JSONObjectSetString);
-    MockNativeIfUsed("JSONObject.SetBool", RipextFake_JSONObjectSetBool);
-    MockNativeIfUsed("JSONObject.Set", RipextFake_JSONObjectSet);
-    MockNativeIfUsed("HTTPRequest.HTTPRequest", RipextFake_HTTPRequest);
-    MockNativeIfUsed("HTTPRequest.SetHeader", RipextFake_HTTPRequestSetHeader);
-    MockNativeIfUsed("HTTPRequest.Timeout.set", RipextFake_HTTPRequestTimeoutSet);
-    MockNativeIfUsed("HTTPRequest.Post", RipextFake_HTTPRequestPost);
-    MockNativeIfUsed("HTTPResponse.Status.get", RipextFake_HTTPResponseStatus);
-    AddLibrary("ripext");
+    SPTest_MockNativeIfUsed("JSONObject.JSONObject", RipextFake_JSONObject);
+    SPTest_MockNativeIfUsed("JSONObject.SetString", RipextFake_JSONObjectSetString);
+    SPTest_MockNativeIfUsed("JSONObject.SetBool", RipextFake_JSONObjectSetBool);
+    SPTest_MockNativeIfUsed("JSONObject.Set", RipextFake_JSONObjectSet);
+    SPTest_MockNativeIfUsed("HTTPRequest.HTTPRequest", RipextFake_HTTPRequest);
+    SPTest_MockNativeIfUsed("HTTPRequest.SetHeader", RipextFake_HTTPRequestSetHeader);
+    SPTest_MockNativeIfUsed("HTTPRequest.Timeout.set", RipextFake_HTTPRequestTimeoutSet);
+    SPTest_MockNativeIfUsed("HTTPRequest.Post", RipextFake_HTTPRequestPost);
+    SPTest_MockNativeIfUsed("HTTPResponse.Status.get", RipextFake_HTTPResponseStatus);
+    SPTest_AddLibrary("ripext");
 }
