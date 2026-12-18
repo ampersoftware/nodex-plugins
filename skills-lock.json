@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "atomic-commits": {
+      "commit": "798603fe8c3e5fd88893fe93bddbd9e7e6382842",
+      "computedHash": "8942b965180b326c8abbd12c6d174a45b086e565c397815e6eb24a01c2334cdf",
+      "skillPath": "skills/atomic-commits/SKILL.md",
+      "source": "ampersoftware/skills",
+      "sourceType": "github"
+    },
+    "docs-best-practices": {
+      "commit": "798603fe8c3e5fd88893fe93bddbd9e7e6382842",
+      "computedHash": "e3beb1f9e50ca13fd03e74b51e8c4470fd0d2ed9cb52a2062143d106f87bbefa",
+      "skillPath": "skills/docs-best-practices/SKILL.md",
+      "source": "ampersoftware/skills",
+      "sourceType": "github"
+    },
+    "project-rules": {
+      "commit": "798603fe8c3e5fd88893fe93bddbd9e7e6382842",
+      "computedHash": "3ef6a80117aa227795137bc1b2a778859c1fe3ee4a57c7c977b593c087c706af",
+      "skillPath": "skills/project-rules/SKILL.md",
+      "source": "ampersoftware/skills",
+      "sourceType": "github"
+    },
+    "pull-requests": {
+      "commit": "798603fe8c3e5fd88893fe93bddbd9e7e6382842",
+      "computedHash": "3273db4ba047e675d18c518607a99b0ce393017374461f87e65cef9e98ddc655",
+      "skillPath": "skills/pull-requests/SKILL.md",
+      "source": "ampersoftware/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
