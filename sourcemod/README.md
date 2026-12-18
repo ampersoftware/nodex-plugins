@@ -7,13 +7,18 @@ zip bundles.
 
 ## Events
 
-| Event           | When                                                                                | Payload                 |
-| --------------- | ----------------------------------------------------------------------------------- | ----------------------- |
-| `player_joined` | A player passed the admin check, once per connection (not again after a map change) | `name`, `id`            |
-| `player_left`   | A player disconnected (`player_disconnect`), only if their join was reported        | `name`, `id`            |
-| `chat_message`  | A player wrote in the chat or team chat, except silent `/` chat triggers            | `name`, `id`, `message` |
+| Event           | When                                                                                | Payload                              |
+| --------------- | ----------------------------------------------------------------------------------- | ------------------------------------ |
+| `player_joined` | A player passed the admin check, once per connection (not again after a map change) | `name`, `id`                         |
+| `player_left`   | A player disconnected (`player_disconnect`), only if their join was reported        | `name`, `id`, `reason`               |
+| `chat_message`  | A player wrote in the chat or team chat, except silent `/` chat triggers            | `name`, `id`, `message`, `team_only` |
 
 `id` is the SteamID64, left out when Steam has not validated the player. Bots are never reported.
+
+`reason` is the game's disconnect reason, such as `Disconnect by user.`, a kick message or a timeout. The game sometimes
+sends a localization token instead, such as `#TF_Idle_kicked`, which is passed on as it is. A blank reason is left out.
+`team_only` is `true` for team chat (`say_team`) and `false` for chat everyone sees. The agent ignores both fields until
+it reads them.
 
 If the plugin is reloaded, it records the players already in the game without reporting their joins again, so their
 leaves are still reported.

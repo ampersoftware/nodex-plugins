@@ -87,7 +87,18 @@ public void Nodex_OnPlayerDisconnect(Event event, const char[] name, bool dontBr
         strcopy(g_sName[client], sizeof(g_sName[]), playerName);
     }
 
-    Nodex_SendEvent("player_left", Nodex_PlayerPayload(client));
+    JSONObject payload = Nodex_PlayerPayload(client);
+
+    // Such as "Disconnect by user.", a kick or a timeout. The game may send a localization token such as
+    // "#TF_Idle_kicked", which is passed on as it is.
+    char reason[128];
+    event.GetString("reason", reason, sizeof(reason));
+    if (TrimString(reason) > 0)
+    {
+        payload.SetString("reason", reason);
+    }
+
+    Nodex_SendEvent("player_left", payload);
     Nodex_ForgetPlayer(client);
 }
 
@@ -116,6 +127,7 @@ public void OnClientSayCommand_Post(int client, const char[] command, const char
 
     JSONObject payload = Nodex_PlayerPayload(client);
     payload.SetString("message", message);
+    payload.SetBool("team_only", StrEqual(command, "say_team"));
     Nodex_SendEvent("chat_message", payload);
 }
 
