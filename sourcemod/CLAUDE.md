@@ -12,8 +12,25 @@ run:
 <sm>/addons/sourcemod/scripting/spcomp.exe -i<sm>/addons/sourcemod/scripting/include -isourcemod/scripting/include -o<out>/nodex.smx sourcemod/scripting/nodex.sp -E
 ```
 
-`-E` treats warnings as errors, as CI does. There are no tests. Verifying a change means compiling it, and anything
-beyond that needs a real TF2 server.
+`-E` treats warnings as errors, as CI does.
+
+## Testing
+
+`scripting/nodex_test.sp` tests the plugin with [sptest](https://github.com/ampersoftware/sptest), which runs it on a
+fake SourceMod server. From the repo root, run:
+
+```shell
+sptest test sourcemod/scripting/nodex_test.sp
+```
+
+- `scripting/include/sptest_ripext.inc` fakes REST in Pawn.
+  - JSON objects are kept as text, so a test compares a request body as a string.
+  - Requests are recorded, not sent. sptest can't run a `Function` value, so a test answers the oldest request with
+    `RipextFake_Answer` and calls `Nodex_ClientOnResponse` itself (the `Respond` helper).
+- sptest doesn't model `TrimString`, so the test file fakes it.
+- sptest can't read convar flags (`ConVar.Flags`, `GetCommandFlags`), so the cvars' flags are untested.
+- Behaviour that only the real game or extension shows, such as the cfg file being executed or a real HTTP request,
+  still needs a TF2 server.
 
 CI (`.github/workflows/sourcemod.yml`) compiles on every push with `rumblefrog/setup-sp` (1.12.x). A tag
 `sourcemod-v<version>` publishes a release zip:
