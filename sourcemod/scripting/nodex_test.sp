@@ -58,7 +58,8 @@ void Say(int client, const char[] message)
 
 bool IsTrimmed(int c)
 {
-    return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\v' || c == '\f';
+    // '\t', '\n', '\v', '\f' and '\r' are 9 to 13.
+    return c == ' ' || (c >= '\t' && c <= '\r');
 }
 
 // SourceMod's TrimString, which sptest does not model: removes whitespace at both ends, returns the new length.
