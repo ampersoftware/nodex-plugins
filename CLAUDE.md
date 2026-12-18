@@ -12,7 +12,8 @@ private repositories (the agent's or the panel's source, file paths or internals
 personal details. Describe the agent only by its public API, as the root `README.md` does.
 
 Each top-level folder is one plugin platform, with its own `CLAUDE.md`, `README.md` and CI workflow
-(`.github/workflows/<platform>.yml`):
+(`.github/workflows/<platform>.yml`). Tests for every platform run in `.github/workflows/run-tests.yml`, as one job
+per platform:
 
 | Folder | Platform | Games |
 |---|---|---|
@@ -43,4 +44,5 @@ Rules that hold for every plugin:
 Add:
 - a top-level folder for the plugin, with its own `CLAUDE.md` and `README.md`;
 - a CI workflow that compiles on every push and publishes a release on a tag `<platform>-v<version>`;
+- a job in `.github/workflows/run-tests.yml` that runs its tests;
 - a row in the table in the root `README.md`.

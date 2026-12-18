@@ -1,0 +1,23 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  sourcemod:
+    name: SourceMod
+    uses: ampersoftware/sptest/.github/workflows/sptest.yml@main
+    with:
+      paths: sourcemod/scripting/...
+      sourcemod: '1.12'
+      coverage: true

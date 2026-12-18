@@ -32,8 +32,9 @@ sptest test sourcemod/scripting/nodex_test.sp
 - Behaviour that only the real game or extension shows, such as the cfg file being executed or a real HTTP request,
   still needs a TF2 server.
 
-CI (`.github/workflows/sourcemod.yml`) compiles on every push with `rumblefrog/setup-sp` (1.12.x). A tag
-`sourcemod-v<version>` publishes a release zip:
+CI runs the tests on every push and pull request (`.github/workflows/run-tests.yml`, which calls sptest's reusable
+workflow `sptest.yml`). `.github/workflows/sourcemod.yml` compiles on every push with `rumblefrog/setup-sp` (1.12.x).
+A tag `sourcemod-v<version>` publishes a release zip:
 - the compiled plugin;
 - the plugin's sources (`nodex.sp` and `nodex/`);
 - the Linux REST in Pawn extension at `RIPEXT_VERSION`.
