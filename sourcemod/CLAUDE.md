@@ -23,10 +23,12 @@ fake SourceMod server. From the repo root, run:
 sptest test sourcemod/scripting/nodex_test.sp
 ```
 
-- `scripting/include/sptest_ripext.inc` fakes REST in Pawn.
-  - JSON objects are kept as text, so a test compares a request body as a string.
-  - Requests are recorded, not sent. sptest can't run a `Function` value, so a test answers the oldest request with
-    `RipextFake_Answer` and calls `Nodex_ClientOnResponse` itself (the `Respond` helper).
+- `scripting/include/sptest/ripext.inc` is sptest's fake of REST in Pawn, vendored from sptest.
+  - Request bodies are encoded as RIPExt encodes them (jansson, no flags), so the expected bodies in the tests have a
+    space after `:` and `,`.
+  - Requests are recorded, not sent. `RIPExtFake_Respond` answers the oldest one and runs the plugin's callback, and
+    `RIPExtFake_RespondError` fails it as if the agent could not be reached. The `Respond` helper wraps both.
+  - The fake doesn't record a request's timeout, so the test that checks it mocks `HTTPRequest.Timeout.set`.
 - sptest doesn't model `TrimString`, so the test file fakes it.
 - sptest can't read convar flags (`ConVar.Flags`, `GetCommandFlags`), so the cvars' flags are untested.
 - Behaviour that only the real game or extension shows, such as the cfg file being executed or a real HTTP request,

@@ -24,14 +24,29 @@ void SteamId64(int accountId, char[] buffer, int maxlen)
     FormatEx(buffer, maxlen, "765611979602657%02d", 28 + accountId);
 }
 
+// Bodies are compared as RIPExt sends them: encoded by jansson with no flags, so with a space after ':' and ','.
+void AssertBody(int index, const char[] expected)
+{
+    char body[1024];
+    RIPExtFake_GetRequestBody(index, body, sizeof(body));
+    SPTest_AssertStrEquals(expected, body, "body of request #%d", index);
+}
+
+void AssertBodyContains(int index, const char[] part)
+{
+    char body[1024];
+    RIPExtFake_GetRequestBody(index, body, sizeof(body));
+    SPTest_Assert(StrContains(body, part) != -1, "expected request #%d to contain %s, its body is %s", index, part, body);
+}
+
 void AssertPlayerBody(int index, const char[] type, const char[] name, int accountId)
 {
     char id[32];
     SteamId64(accountId, id, sizeof(id));
 
     char expected[512];
-    FormatEx(expected, sizeof(expected), "{\"type\":\"%s\",\"payload\":{\"name\":\"%s\",\"id\":\"%s\"}}", type, name, id);
-    RipextFake_AssertBody(index, expected);
+    FormatEx(expected, sizeof(expected), "{\"type\": \"%s\", \"payload\": {\"name\": \"%s\", \"id\": \"%s\"}}", type, name, id);
+    AssertBody(index, expected);
 }
 
 void FirePlayerDisconnect(int userId, const char[] name, const char[] reason = "")
@@ -43,12 +58,32 @@ void FirePlayerDisconnect(int userId, const char[] name, const char[] reason = "
     event.Fire();
 }
 
-// Answers the oldest request waiting for the agent, as ripext would once the agent answered it.
+// Answers the oldest request waiting for the agent, running the plugin's callback. A status of 0 is no answer: the
+// request fails with error, as cURL fails one that cannot reach the agent.
 void Respond(int status, const char[] error = "")
 {
-    any          value;
-    HTTPResponse response = RipextFake_Answer(status, value);
-    Nodex_ClientOnResponse(response, value, error);
+    if (status == 0)
+    {
+        RIPExtFake_RespondError(error);
+        return;
+    }
+
+    RIPExtFake_Respond(view_as<HTTPStatus>(status));
+}
+
+void AssertRequestUrl(int index, const char[] expected)
+{
+    char url[512];
+    RIPExtFake_GetRequestURL(index, url, sizeof(url));
+    SPTest_AssertStrEquals(expected, url, "url of request #%d", index);
+}
+
+int g_iTimeoutSet;
+
+// The fake does not record a request's timeout, so the test catches what the plugin sets.
+void Fake_HTTPRequestTimeoutSet(HTTPRequest request, int timeout)
+{
+    g_iTimeoutSet = timeout;
 }
 
 void Say(int client, const char[] message)
@@ -76,7 +111,7 @@ public void Test_SendsNothingWithoutPlayers()
     Configure();
     SPTest_Advance(5.0);
 
-    SPTest_AssertEquals(0, RipextFake_RequestCount());
+    SPTest_AssertEquals(0, RIPExtFake_RequestCount());
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -87,21 +122,24 @@ public void Test_ReportsAPlayerJoining()
 
     ConnectPlayer("Alice", 1);
 
-    SPTest_AssertEquals(1, RipextFake_RequestCount());
+    SPTest_AssertEquals(1, RIPExtFake_RequestCount());
     AssertPlayerBody(0, "player_joined", "Alice", 1);
 }
 
 public void Test_PostsEventsToTheAgentWithTheToken()
 {
     Configure();
+    SPTest_MockNative("HTTPRequest.Timeout.set", Fake_HTTPRequestTimeoutSet);
 
     ConnectPlayer("Alice", 1);
 
-    RipextFakeRequest request;
-    RipextFake_GetRequest(0, request);
-    SPTest_AssertStrEquals(TEST_URL... "/v1/events", request.url);
-    SPTest_AssertStrEquals("Bearer " ... TEST_TOKEN, request.authorization);
-    SPTest_AssertEquals(10, request.timeout, "timeout in seconds");
+    RIPExtFake_AssertRequested("POST", TEST_URL... "/v1/events");
+    AssertRequestUrl(0, TEST_URL... "/v1/events");
+
+    char authorization[512];
+    SPTest_Assert(RIPExtFake_GetRequestHeader(0, "Authorization", authorization, sizeof(authorization)), "the request sends an Authorization header");
+    SPTest_AssertStrEquals("Bearer " ... TEST_TOKEN, authorization);
+    SPTest_AssertEquals(10, g_iTimeoutSet, "timeout in seconds");
 }
 
 public void Test_IgnoresATrailingSlashInTheUrl()
@@ -111,9 +149,7 @@ public void Test_IgnoresATrailingSlashInTheUrl()
 
     ConnectPlayer("Alice", 1);
 
-    RipextFakeRequest request;
-    RipextFake_GetRequest(0, request);
-    SPTest_AssertStrEquals(TEST_URL... "/v1/events", request.url);
+    AssertRequestUrl(0, TEST_URL... "/v1/events");
 }
 
 public void Test_NeverReportsBots()
@@ -124,7 +160,7 @@ public void Test_NeverReportsBots()
     Say(bot, "hello");
     FirePlayerDisconnect(GetClientUserId(bot), "Bot");
 
-    SPTest_AssertEquals(0, RipextFake_RequestCount());
+    SPTest_AssertEquals(0, RIPExtFake_RequestCount());
 }
 
 public void Test_ReportsAJoinOnlyOnceAcrossMapChanges()
@@ -137,7 +173,7 @@ public void Test_ReportsAJoinOnlyOnceAcrossMapChanges()
     SPTest_StartMap("ctf_2fort");
     OnClientPostAdminCheck(client);
 
-    SPTest_AssertEquals(1, RipextFake_RequestCount());
+    SPTest_AssertEquals(1, RIPExtFake_RequestCount());
 }
 
 public void Test_ReportsANewPlayerInTheSlotOfOneWhoLeft()
@@ -150,7 +186,7 @@ public void Test_ReportsANewPlayerInTheSlotOfOneWhoLeft()
     int bob = ConnectPlayer("Bob", 2);
 
     SPTest_AssertEquals(alice, bob, "Bob takes Alice's slot");
-    SPTest_AssertEquals(2, RipextFake_RequestCount());
+    SPTest_AssertEquals(2, RIPExtFake_RequestCount());
     AssertPlayerBody(1, "player_joined", "Bob", 2);
 }
 
@@ -171,7 +207,7 @@ public void Test_LeavesOutTheIdUntilSteamValidatesThePlayer()
 
     ConnectPlayer("Alice", 1);
 
-    RipextFake_AssertBody(0, "{\"type\":\"player_joined\",\"payload\":{\"name\":\"Alice\"}}");
+    AssertBody(0, "{\"type\": \"player_joined\", \"payload\": {\"name\": \"Alice\"}}");
 }
 
 public void Test_EscapesQuotesInNames()
@@ -193,7 +229,7 @@ public void Test_ReportsAPlayerLeaving()
 
     FirePlayerDisconnect(GetClientUserId(client), "Alice");
 
-    SPTest_AssertEquals(2, RipextFake_RequestCount());
+    SPTest_AssertEquals(2, RIPExtFake_RequestCount());
     AssertPlayerBody(1, "player_left", "Alice", 1);
 }
 
@@ -227,7 +263,7 @@ public void Test_ReportsWhyAPlayerLeft()
 
     FirePlayerDisconnect(GetClientUserId(client), "Alice", "Disconnect by user.");
 
-    RipextFake_AssertBody(1, "{\"type\":\"player_left\",\"payload\":{\"name\":\"Alice\",\"id\":\"76561197960265729\",\"reason\":\"Disconnect by user.\"}}");
+    AssertBody(1, "{\"type\": \"player_left\", \"payload\": {\"name\": \"Alice\", \"id\": \"76561197960265729\", \"reason\": \"Disconnect by user.\"}}");
 }
 
 public void Test_TrimsTheReasonAPlayerLeft()
@@ -238,9 +274,7 @@ public void Test_TrimsTheReasonAPlayerLeft()
 
     FirePlayerDisconnect(GetClientUserId(client), "Alice", "timed out\n");
 
-    RipextFakeRequest request;
-    RipextFake_GetRequest(1, request);
-    SPTest_Assert(StrContains(request.body, "\"reason\":\"timed out\"}") != -1, "body %s", request.body);
+    AssertBodyContains(1, "\"reason\": \"timed out\"}");
 }
 
 public void Test_LeavesOutABlankReason()
@@ -265,7 +299,7 @@ public void Test_ReportsALeaveOnlyOnce()
     Respond(204);
     FirePlayerDisconnect(userId, "Alice");
 
-    SPTest_AssertEquals(2, RipextFake_RequestCount());
+    SPTest_AssertEquals(2, RIPExtFake_RequestCount());
 }
 
 public void Test_IgnoresTheLeaveOfAPlayerWhoseJoinWasNotReported()
@@ -274,7 +308,7 @@ public void Test_IgnoresTheLeaveOfAPlayerWhoseJoinWasNotReported()
 
     FirePlayerDisconnect(42, "Stranger");
 
-    SPTest_AssertEquals(0, RipextFake_RequestCount());
+    SPTest_AssertEquals(0, RIPExtFake_RequestCount());
 }
 
 public void Test_ReportsTheLeaveOfAPlayerWhoLeftDuringAMapChange()
@@ -290,7 +324,7 @@ public void Test_ReportsTheLeaveOfAPlayerWhoLeftDuringAMapChange()
     SPTest_StartMap("ctf_2fort");
     FirePlayerDisconnect(userId, "Alice");
 
-    SPTest_AssertEquals(2, RipextFake_RequestCount());
+    SPTest_AssertEquals(2, RIPExtFake_RequestCount());
     AssertPlayerBody(1, "player_left", "Alice", 1);
 }
 
@@ -316,7 +350,7 @@ public void Test_ReportsChat()
 
     Say(client, "hello there");
 
-    RipextFake_AssertBody(1, "{\"type\":\"chat_message\",\"payload\":{\"name\":\"Alice\",\"id\":\"76561197960265729\",\"message\":\"hello there\",\"team_only\":false}}");
+    AssertBody(1, "{\"type\": \"chat_message\", \"payload\": {\"name\": \"Alice\", \"id\": \"76561197960265729\", \"message\": \"hello there\", \"team_only\": false}}");
 }
 
 public void Test_ReportsTeamChat()
@@ -327,10 +361,8 @@ public void Test_ReportsTeamChat()
 
     OnClientSayCommand_Post(client, "say_team", "push left");
 
-    SPTest_AssertEquals(2, RipextFake_RequestCount());
-    RipextFakeRequest request;
-    RipextFake_GetRequest(1, request);
-    SPTest_Assert(StrContains(request.body, "\"message\":\"push left\",\"team_only\":true}") != -1, "body %s", request.body);
+    SPTest_AssertEquals(2, RIPExtFake_RequestCount());
+    AssertBodyContains(1, "\"message\": \"push left\", \"team_only\": true}");
 }
 
 public void Test_TrimsChat()
@@ -341,9 +373,7 @@ public void Test_TrimsChat()
 
     Say(client, "   hello  \n");
 
-    RipextFakeRequest request;
-    RipextFake_GetRequest(1, request);
-    SPTest_Assert(StrContains(request.body, "\"message\":\"hello\",") != -1, "body %s", request.body);
+    AssertBodyContains(1, "\"message\": \"hello\",");
 }
 
 public void Test_IgnoresBlankChat()
@@ -355,7 +385,7 @@ public void Test_IgnoresBlankChat()
     Say(client, "");
     Say(client, "    ");
 
-    SPTest_AssertEquals(1, RipextFake_RequestCount());
+    SPTest_AssertEquals(1, RIPExtFake_RequestCount());
 }
 
 public void Test_ReportsChatInTheCurrentName()
@@ -367,9 +397,7 @@ public void Test_ReportsChatInTheCurrentName()
     SetClientName(client, "Alicia");
     Say(client, "new name");
 
-    RipextFakeRequest request;
-    RipextFake_GetRequest(1, request);
-    SPTest_Assert(StrContains(request.body, "\"name\":\"Alicia\"") != -1, "body %s", request.body);
+    AssertBodyContains(1, "\"name\": \"Alicia\"");
 }
 
 public void Test_IgnoresChatFromTheServerConsole()
@@ -378,7 +406,7 @@ public void Test_IgnoresChatFromTheServerConsole()
 
     Say(0, "server message");
 
-    SPTest_AssertEquals(0, RipextFake_RequestCount());
+    SPTest_AssertEquals(0, RIPExtFake_RequestCount());
 }
 
 public void Test_IgnoresChatFromAPlayerWhoseJoinWasNotReported()
@@ -391,7 +419,7 @@ public void Test_IgnoresChatFromAPlayerWhoseJoinWasNotReported()
     g_iUserId[client] = GetClientUserId(client) + 100;
     Say(client, "hello");
 
-    SPTest_AssertEquals(1, RipextFake_RequestCount());
+    SPTest_AssertEquals(1, RIPExtFake_RequestCount());
 }
 
 public void Test_IgnoresSilentChatTriggers()
@@ -403,7 +431,7 @@ public void Test_IgnoresSilentChatTriggers()
 
     Say(client, "/rtv");
 
-    SPTest_AssertEquals(1, RipextFake_RequestCount());
+    SPTest_AssertEquals(1, RIPExtFake_RequestCount());
 }
 
 public void Test_ReportsPublicChatTriggers()
@@ -415,7 +443,7 @@ public void Test_ReportsPublicChatTriggers()
 
     Say(client, "!rtv");
 
-    SPTest_AssertEquals(2, RipextFake_RequestCount());
+    SPTest_AssertEquals(2, RIPExtFake_RequestCount());
 }
 
 public void Test_ReportsChatStartingWithASlashThatIsNoTrigger()
@@ -427,7 +455,7 @@ public void Test_ReportsChatStartingWithASlashThatIsNoTrigger()
 
     Say(client, "/shrug");
 
-    SPTest_AssertEquals(2, RipextFake_RequestCount());
+    SPTest_AssertEquals(2, RIPExtFake_RequestCount());
 }
 
 public void Test_EscapesChat()
@@ -438,9 +466,7 @@ public void Test_EscapesChat()
 
     Say(client, "say \"hi\" \\o/");
 
-    RipextFakeRequest request;
-    RipextFake_GetRequest(1, request);
-    SPTest_Assert(StrContains(request.body, "\"message\":\"say \\\"hi\\\" \\\\o/\"") != -1, "body %s", request.body);
+    AssertBodyContains(1, "\"message\": \"say \\\"hi\\\" \\\\o/\"");
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -460,10 +486,10 @@ public void Test_RemembersThePlayersInGameOnAReloadWithoutReportingThem()
 
     SPTest_AssertEquals(GetClientUserId(client), g_iUserId[client], "Alice is remembered");
     SPTest_AssertEquals(0, g_iUserId[bot], "the bot is not");
-    SPTest_AssertEquals(0, RipextFake_RequestCount(), "no join is reported");
+    SPTest_AssertEquals(0, RIPExtFake_RequestCount(), "no join is reported");
 
     FirePlayerDisconnect(GetClientUserId(client), "Alice");
-    SPTest_AssertEquals(1, RipextFake_RequestCount());
+    SPTest_AssertEquals(1, RIPExtFake_RequestCount());
     AssertPlayerBody(0, "player_left", "Alice", 1);
 }
 
@@ -475,7 +501,7 @@ public void Test_SendsNothingWithoutAUrl()
 
     ConnectPlayer("Alice", 1);
 
-    SPTest_AssertEquals(0, RipextFake_RequestCount());
+    SPTest_AssertEquals(0, RIPExtFake_RequestCount());
     SPTest_AssertOutputContains("L [ERROR] sm_nodex_url or sm_nodex_token is empty, nothing is sent to the agent");
 }
 
@@ -485,7 +511,7 @@ public void Test_SendsNothingWithoutAToken()
 
     ConnectPlayer("Alice", 1);
 
-    SPTest_AssertEquals(0, RipextFake_RequestCount());
+    SPTest_AssertEquals(0, RIPExtFake_RequestCount());
     SPTest_AssertOutputContains("L [ERROR] sm_nodex_url or sm_nodex_token is empty");
 }
 
@@ -509,7 +535,7 @@ public void Test_DoesNotReportAJoinMadeBeforeTheConfigurationLater()
     Configure();
     SPTest_StartMap("ctf_2fort");
 
-    SPTest_AssertEquals(0, RipextFake_RequestCount());
+    SPTest_AssertEquals(0, RIPExtFake_RequestCount());
 }
 
 public void Test_SendsWhatWaitedOnceTheConfigurationIsBack()
@@ -520,12 +546,12 @@ public void Test_SendsWhatWaitedOnceTheConfigurationIsBack()
 
     SPTest_SetConVar("sm_nodex_url", "");
     Respond(204);
-    SPTest_AssertEquals(1, RipextFake_RequestCount(), "nothing is sent without a url");
+    SPTest_AssertEquals(1, RIPExtFake_RequestCount(), "nothing is sent without a url");
 
     SPTest_SetConVar("sm_nodex_url", TEST_URL);
     SPTest_StartMap("ctf_2fort");
 
-    SPTest_AssertEquals(2, RipextFake_RequestCount());
+    SPTest_AssertEquals(2, RIPExtFake_RequestCount());
     AssertPlayerBody(1, "player_joined", "Bob", 2);
 }
 
@@ -538,14 +564,14 @@ public void Test_SendsOneRequestAtATimeInOrder()
     ConnectPlayer("Bob", 2);
     ConnectPlayer("Carol", 3);
 
-    SPTest_AssertEquals(1, RipextFake_RequestCount(), "before an answer");
+    SPTest_AssertEquals(1, RIPExtFake_RequestCount(), "before an answer");
 
     Respond(204);
-    SPTest_AssertEquals(2, RipextFake_RequestCount(), "after one answer");
+    SPTest_AssertEquals(2, RIPExtFake_RequestCount(), "after one answer");
     AssertPlayerBody(1, "player_joined", "Bob", 2);
 
     Respond(204);
-    SPTest_AssertEquals(3, RipextFake_RequestCount(), "after two answers");
+    SPTest_AssertEquals(3, RIPExtFake_RequestCount(), "after two answers");
     AssertPlayerBody(2, "player_joined", "Carol", 3);
 
     Respond(204);
@@ -574,11 +600,11 @@ public void Test_RetriesWhenTheAgentDoesNotAnswer()
     Respond(0, "Connection refused");
 
     SPTest_AssertOutputContains("L [ERROR] could not reach the agent with the player_joined event, retrying: Connection refused");
-    SPTest_AssertEquals(1, RipextFake_RequestCount(), "no retry before the wait");
+    SPTest_AssertEquals(1, RIPExtFake_RequestCount(), "no retry before the wait");
 
     SPTest_Advance(1.1);
 
-    SPTest_AssertEquals(2, RipextFake_RequestCount());
+    SPTest_AssertEquals(2, RIPExtFake_RequestCount());
     AssertPlayerBody(1, "player_joined", "Alice", 1);
 }
 
@@ -591,7 +617,7 @@ public void Test_RetriesWhenThrottled()
     SPTest_Advance(1.1);
 
     SPTest_AssertOutputContains("L [ERROR] the agent could not take the player_joined event (HTTP 429), retrying");
-    SPTest_AssertEquals(2, RipextFake_RequestCount());
+    SPTest_AssertEquals(2, RIPExtFake_RequestCount());
     AssertPlayerBody(1, "player_joined", "Alice", 1);
 }
 
@@ -605,7 +631,7 @@ public void Test_RetriesOnServerErrors()
     {
         Respond(statuses[i]);
         SPTest_Advance(float(NODEX_MAX_RETRY_SECONDS) + 0.1);
-        SPTest_AssertEquals(i + 2, RipextFake_RequestCount(), "after HTTP %d", statuses[i]);
+        SPTest_AssertEquals(i + 2, RIPExtFake_RequestCount(), "after HTTP %d", statuses[i]);
         AssertPlayerBody(i + 1, "player_joined", "Alice", 1);
     }
 }
@@ -621,10 +647,10 @@ public void Test_BacksOffDoublingUpToThirtySeconds()
         Respond(503);
 
         SPTest_Advance(float(waits[i]) - 0.2);
-        SPTest_AssertEquals(i + 1, RipextFake_RequestCount(), "just before retry %d after %d s", i + 1, waits[i]);
+        SPTest_AssertEquals(i + 1, RIPExtFake_RequestCount(), "just before retry %d after %d s", i + 1, waits[i]);
 
         SPTest_Advance(0.3);
-        SPTest_AssertEquals(i + 2, RipextFake_RequestCount(), "just after retry %d after %d s", i + 1, waits[i]);
+        SPTest_AssertEquals(i + 2, RIPExtFake_RequestCount(), "just after retry %d after %d s", i + 1, waits[i]);
     }
 }
 
@@ -654,12 +680,12 @@ public void Test_StartsTheBackoffOverAfterASuccess()
     Respond(503);
     SPTest_Advance(2.1);
     Respond(204);
-    SPTest_AssertEquals(4, RipextFake_RequestCount(), "Bob is sent");
+    SPTest_AssertEquals(4, RIPExtFake_RequestCount(), "Bob is sent");
 
     Respond(503);
     SPTest_Advance(1.1);
 
-    SPTest_AssertEquals(5, RipextFake_RequestCount(), "Bob is retried after one second");
+    SPTest_AssertEquals(5, RIPExtFake_RequestCount(), "Bob is retried after one second");
     AssertPlayerBody(4, "player_joined", "Bob", 2);
 }
 
@@ -670,13 +696,13 @@ public void Test_HoldsBackLaterRequestsWhileRetrying()
     Respond(503);
 
     ConnectPlayer("Bob", 2);
-    SPTest_AssertEquals(1, RipextFake_RequestCount(), "Bob waits for Alice");
+    SPTest_AssertEquals(1, RIPExtFake_RequestCount(), "Bob waits for Alice");
 
     SPTest_Advance(1.1);
     AssertPlayerBody(1, "player_joined", "Alice", 1);
     Respond(204);
 
-    SPTest_AssertEquals(3, RipextFake_RequestCount());
+    SPTest_AssertEquals(3, RIPExtFake_RequestCount());
     AssertPlayerBody(2, "player_joined", "Bob", 2);
 }
 
@@ -689,7 +715,7 @@ public void Test_KeepsRetryingAcrossAMapChange()
     SPTest_StartMap("ctf_2fort");
     SPTest_Advance(1.1);
 
-    SPTest_AssertEquals(2, RipextFake_RequestCount());
+    SPTest_AssertEquals(2, RIPExtFake_RequestCount());
     AssertPlayerBody(1, "player_joined", "Alice", 1);
 }
 
@@ -700,7 +726,7 @@ public void Test_DoesNotSendTwiceWhenTheMapChangesDuringARequest()
 
     SPTest_StartMap("ctf_2fort");
 
-    SPTest_AssertEquals(1, RipextFake_RequestCount());
+    SPTest_AssertEquals(1, RIPExtFake_RequestCount());
 }
 
 public void Test_DoesNotSendTwiceWhenTheMapChangesDuringARetryWait()
@@ -711,9 +737,9 @@ public void Test_DoesNotSendTwiceWhenTheMapChangesDuringARetryWait()
 
     SPTest_StartMap("ctf_2fort");
 
-    SPTest_AssertEquals(1, RipextFake_RequestCount(), "before the retry");
+    SPTest_AssertEquals(1, RIPExtFake_RequestCount(), "before the retry");
     SPTest_Advance(1.1);
-    SPTest_AssertEquals(2, RipextFake_RequestCount(), "after the retry");
+    SPTest_AssertEquals(2, RIPExtFake_RequestCount(), "after the retry");
 }
 
 public void Test_DropsARequestTheAgentRefuses()
@@ -737,7 +763,7 @@ public void Test_DropsARequestTheAgentRefuses()
     }
 
     SPTest_Advance(float(NODEX_MAX_RETRY_SECONDS) + 1.0);
-    SPTest_AssertEquals(sizeof(statuses), RipextFake_RequestCount(), "nothing is retried");
+    SPTest_AssertEquals(sizeof(statuses), RIPExtFake_RequestCount(), "nothing is retried");
 }
 
 public void Test_DropsAnAnswerThatIsNeitherASuccessNorRetryable()
@@ -749,7 +775,7 @@ public void Test_DropsAnAnswerThatIsNeitherASuccessNorRetryable()
     Respond(302);
 
     SPTest_AssertOutputContains("L [ERROR] the agent refused the player_joined event (HTTP 302), dropped it");
-    SPTest_AssertEquals(2, RipextFake_RequestCount());
+    SPTest_AssertEquals(2, RIPExtFake_RequestCount());
     AssertPlayerBody(1, "player_joined", "Bob", 2);
 }
 
@@ -761,7 +787,7 @@ public void Test_SendsTheNextRequestAfterARefusedOne()
 
     Respond(422);
 
-    SPTest_AssertEquals(2, RipextFake_RequestCount());
+    SPTest_AssertEquals(2, RIPExtFake_RequestCount());
     AssertPlayerBody(1, "player_joined", "Bob", 2);
 }
 
