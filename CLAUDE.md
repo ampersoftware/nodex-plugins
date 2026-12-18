@@ -39,6 +39,12 @@ Rules that hold for every plugin:
 - **Status codes:** 204 means the event was taken. 401 and 422 will never succeed, so drop the event. 429, 5xx and no
   answer can be retried.
 
+## Repository files
+
+The repo is MIT-licensed (`LICENSE`). `CONTRIBUTING.md` and `SECURITY.md` are for outside contributors; keep
+`CONTRIBUTING.md`'s checks and conventions in step with the platforms' `CLAUDE.md` files. `art/nodex_github.png` is the
+README's banner.
+
 ## Adding a platform
 
 Add:
