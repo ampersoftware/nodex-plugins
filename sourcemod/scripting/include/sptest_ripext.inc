@@ -216,6 +216,12 @@ static bool RipextFake_JSONObjectSetString(JSONObject obj, const char[] key, con
     return true;
 }
 
+static bool RipextFake_JSONObjectSetBool(JSONObject obj, const char[] key, bool value)
+{
+    RipextFake_SetMember(obj, key, value ? "true" : "false");
+    return true;
+}
+
 // The value is copied, as ripext keeps its own reference: the caller may delete it after.
 static bool RipextFake_JSONObjectSet(JSONObject obj, const char[] key, JSON value)
 {
@@ -281,6 +287,7 @@ public void __sptest_setup_ripext()
 
     MockNativeIfUsed("JSONObject.JSONObject", RipextFake_JSONObject);
     MockNativeIfUsed("JSONObject.SetString", RipextFake_JSONObjectSetString);
+    MockNativeIfUsed("JSONObject.SetBool", RipextFake_JSONObjectSetBool);
     MockNativeIfUsed("JSONObject.Set", RipextFake_JSONObjectSet);
     MockNativeIfUsed("HTTPRequest.HTTPRequest", RipextFake_HTTPRequest);
     MockNativeIfUsed("HTTPRequest.SetHeader", RipextFake_HTTPRequestSetHeader);

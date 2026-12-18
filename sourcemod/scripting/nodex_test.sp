@@ -34,12 +34,12 @@ void AssertPlayerBody(int index, const char[] type, const char[] name, int accou
     RipextFake_AssertBody(index, expected);
 }
 
-void FirePlayerDisconnect(int userId, const char[] name)
+void FirePlayerDisconnect(int userId, const char[] name, const char[] reason = "")
 {
     Event event = CreateEvent("player_disconnect");
     event.SetInt("userid", userId);
     event.SetString("name", name);
-    event.SetString("reason", "Disconnect");
+    event.SetString("reason", reason);
     event.Fire();
 }
 
@@ -252,6 +252,41 @@ public void Test_KeepsTheJoinNameWhenTheDisconnectEventHasNone()
     AssertPlayerBody(1, "player_left", "Alice", 1);
 }
 
+public void Test_ReportsWhyAPlayerLeft()
+{
+    Configure();
+    int client = ConnectPlayer("Alice", 1);
+    Respond(204);
+
+    FirePlayerDisconnect(GetClientUserId(client), "Alice", "Disconnect by user.");
+
+    RipextFake_AssertBody(1, "{\"type\":\"player_left\",\"payload\":{\"name\":\"Alice\",\"id\":\"76561197960265729\",\"reason\":\"Disconnect by user.\"}}");
+}
+
+public void Test_TrimsTheReasonAPlayerLeft()
+{
+    Configure();
+    int client = ConnectPlayer("Alice", 1);
+    Respond(204);
+
+    FirePlayerDisconnect(GetClientUserId(client), "Alice", "timed out\n");
+
+    RipextFakeRequest request;
+    RipextFake_GetRequest(1, request);
+    Assert(StrContains(request.body, "\"reason\":\"timed out\"}") != -1, "body %s", request.body);
+}
+
+public void Test_LeavesOutABlankReason()
+{
+    Configure();
+    int client = ConnectPlayer("Alice", 1);
+    Respond(204);
+
+    FirePlayerDisconnect(GetClientUserId(client), "Alice", "   ");
+
+    AssertPlayerBody(1, "player_left", "Alice", 1);
+}
+
 public void Test_ReportsALeaveOnlyOnce()
 {
     Configure();
@@ -315,7 +350,7 @@ public void Test_ReportsChat()
 
     Say(client, "hello there");
 
-    RipextFake_AssertBody(1, "{\"type\":\"chat_message\",\"payload\":{\"name\":\"Alice\",\"id\":\"76561197960265729\",\"message\":\"hello there\"}}");
+    RipextFake_AssertBody(1, "{\"type\":\"chat_message\",\"payload\":{\"name\":\"Alice\",\"id\":\"76561197960265729\",\"message\":\"hello there\",\"team_only\":false}}");
 }
 
 public void Test_ReportsTeamChat()
@@ -329,7 +364,7 @@ public void Test_ReportsTeamChat()
     AssertEquals(2, RipextFake_RequestCount());
     RipextFakeRequest request;
     RipextFake_GetRequest(1, request);
-    Assert(StrContains(request.body, "\"message\":\"push left\"") != -1, "body %s", request.body);
+    Assert(StrContains(request.body, "\"message\":\"push left\",\"team_only\":true}") != -1, "body %s", request.body);
 }
 
 public void Test_TrimsChat()
@@ -342,7 +377,7 @@ public void Test_TrimsChat()
 
     RipextFakeRequest request;
     RipextFake_GetRequest(1, request);
-    Assert(StrContains(request.body, "\"message\":\"hello\"}") != -1, "body %s", request.body);
+    Assert(StrContains(request.body, "\"message\":\"hello\",") != -1, "body %s", request.body);
 }
 
 public void Test_IgnoresBlankChat()
