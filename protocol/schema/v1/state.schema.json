@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodexpanel.com/protocol/v1/state.schema.json",
+  "title": "Nodex game protocol: state payloads",
+  "$defs": {
+    "world_state": {
+      "type": "object",
+      "required": ["map", "entities"],
+      "properties": {
+        "map": {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "name": { "$ref": "common.schema.json#/$defs/name" },
+            "bounds": {
+              "type": "object",
+              "required": ["min", "max"],
+              "properties": {
+                "min": { "$ref": "common.schema.json#/$defs/position" },
+                "max": { "$ref": "common.schema.json#/$defs/position" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "teams": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": { "$ref": "common.schema.json#/$defs/team" },
+              "name": { "$ref": "common.schema.json#/$defs/name" },
+              "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+              "score": { "type": "integer" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "round": {
+          "type": "object",
+          "properties": {
+            "id": { "$ref": "common.schema.json#/$defs/run_scoped_id" },
+            "state": { "enum": ["waiting", "setup", "running", "overtime", "ended"] },
+            "time_left": { "type": "number", "minimum": 0 }
+          },
+          "additionalProperties": false
+        },
+        "entities": {
+          "type": "array",
+          "maxItems": 256,
+          "items": { "$ref": "#/$defs/entity" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "entity": {
+      "type": "object",
+      "required": ["id", "kind"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": {
+          "anyOf": [
+            { "enum": ["player", "npc", "objective", "building", "projectile", "vehicle", "item"] },
+            { "$ref": "common.schema.json#/$defs/namespaced" }
+          ]
+        },
+        "session": { "$ref": "common.schema.json#/$defs/session" },
+        "player": { "$ref": "common.schema.json#/$defs/player_id" },
+        "type": { "$ref": "common.schema.json#/$defs/namespaced" },
+        "name": { "$ref": "common.schema.json#/$defs/name" },
+        "team": { "$ref": "common.schema.json#/$defs/team" },
+        "position": { "$ref": "common.schema.json#/$defs/position" },
+        "yaw": { "type": "number" },
+        "alive": { "type": "boolean" },
+        "health": { "type": "number" },
+        "max_health": { "type": "number", "minimum": 0 },
+        "objective": {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "anyOf": [
+                { "enum": ["control_point", "flag", "payload", "bomb_site", "zone"] },
+                { "$ref": "common.schema.json#/$defs/namespaced" }
+              ]
+            },
+            "owner": { "$ref": "common.schema.json#/$defs/team" },
+            "capturing": { "$ref": "common.schema.json#/$defs/team" },
+            "progress": { "type": "number", "minimum": 0, "maximum": 1 },
+            "locked": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        "attributes": { "$ref": "common.schema.json#/$defs/attributes" }
+      },
+      "additionalProperties": false,
+      "if": { "properties": { "kind": { "const": "player" } } },
+      "then": { "required": ["session"] }
+    },
+    "player_inventory": {
+      "type": "object",
+      "required": ["player", "session", "items"],
+      "properties": {
+        "player": { "$ref": "common.schema.json#/$defs/player_id" },
+        "session": { "$ref": "common.schema.json#/$defs/session" },
+        "items": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "required": ["item"],
+            "properties": {
+              "slot": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "item": { "$ref": "common.schema.json#/$defs/item" },
+              "count": { "type": "integer", "minimum": 0 }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodexpanel.com/protocol/v1/envelope.schema.json",
+  "title": "Nodex game protocol: message",
+  "description": "One message a source sends. Facts carry an id; state does not.",
+  "type": "object",
+  "required": ["type", "occurred_at", "payload"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "pattern": "^([a-z0-9_]{1,32}:)?[a-z0-9_]{1,64}$"
+    },
+    "id": { "$ref": "common.schema.json#/$defs/run_scoped_id" },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+    },
+    "context": { "$ref": "common.schema.json#/$defs/context" },
+    "payload": { "type": "object" }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "description": "A type without a namespace must be a core type.",
+      "if": { "properties": { "type": { "pattern": "^[a-z0-9_]+$" } } },
+      "then": {
+        "properties": {
+          "type": {
+            "enum": [
+              "source_started", "map_started", "map_ended", "round_started", "round_ended",
+              "player_joined", "player_identified", "player_left", "team_changed", "player_spawned",
+              "chat_message", "kill", "objective_captured",
+              "world_state", "player_inventory"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "description": "Facts carry an id, state does not.",
+      "if": { "properties": { "type": { "enum": ["world_state", "player_inventory"] } } },
+      "then": { "not": { "required": ["id"] } },
+      "else": { "required": ["id"] }
+    },
+    { "if": { "properties": { "type": { "const": "source_started" } } }, "then": { "properties": { "payload": { "$ref": "facts.schema.json#/$defs/source_started" } } } },
+    { "if": { "properties": { "type": { "const": "map_started" } } }, "then": { "properties": { "payload": { "$ref": "facts.schema.json#/$defs/map_started" } } } },
+    { "if": { "properties": { "type": { "const": "map_ended" } } }, "then": { "properties": { "payload": { "$ref": "facts.schema.json#/$defs/map_ended" } } } },
+    { "if": { "properties": { "type": { "const": "round_started" } } }, "then": { "properties": { "payload": { "$ref": "facts.schema.json#/$defs/round_started" } } } },
+    { "if": { "properties": { "type": { "const": "round_ended" } } }, "then": { "properties": { "payload": { "$ref": "facts.schema.json#/$defs/round_ended" } } } },
+    { "if": { "properties": { "type": { "const": "player_joined" } } }, "then": { "properties": { "payload": { "$ref": "facts.schema.json#/$defs/player_joined" } } } },
+    { "if": { "properties": { "type": { "const": "player_identified" } } }, "then": { "properties": { "payload": { "$ref": "facts.schema.json#/$defs/player_identified" } } } },
+    { "if": { "properties": { "type": { "const": "player_left" } } }, "then": { "properties": { "payload": { "$ref": "facts.schema.json#/$defs/player_left" } } } },
+    { "if": { "properties": { "type": { "const": "team_changed" } } }, "then": { "properties": { "payload": { "$ref": "facts.schema.json#/$defs/team_changed" } } } },
+    { "if": { "properties": { "type": { "const": "player_spawned" } } }, "then": { "properties": { "payload": { "$ref": "facts.schema.json#/$defs/player_spawned" } } } },
+    { "if": { "properties": { "type": { "const": "chat_message" } } }, "then": { "properties": { "payload": { "$ref": "facts.schema.json#/$defs/chat_message" } } } },
+    { "if": { "properties": { "type": { "const": "kill" } } }, "then": { "properties": { "payload": { "$ref": "facts.schema.json#/$defs/kill" } } } },
+    { "if": { "properties": { "type": { "const": "objective_captured" } } }, "then": { "properties": { "payload": { "$ref": "facts.schema.json#/$defs/objective_captured" } } } },
+    { "if": { "properties": { "type": { "const": "world_state" } } }, "then": { "properties": { "payload": { "$ref": "state.schema.json#/$defs/world_state" } } } },
+    { "if": { "properties": { "type": { "const": "player_inventory" } } }, "then": { "properties": { "payload": { "$ref": "state.schema.json#/$defs/player_inventory" } } } },
+    { "if": { "properties": { "type": { "pattern": ":" } } }, "then": { "properties": { "payload": { "$ref": "facts.schema.json#/$defs/extension" } } } }
+  ]
+}

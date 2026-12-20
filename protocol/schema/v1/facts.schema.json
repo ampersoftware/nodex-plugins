@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nodexpanel.com/protocol/v1/facts.schema.json",
+  "title": "Nodex game protocol: fact payloads",
+  "$defs": {
+    "source_started": {
+      "type": "object",
+      "required": ["source", "game", "produces"],
+      "properties": {
+        "source": {
+          "type": "object",
+          "required": ["name", "version"],
+          "properties": {
+            "name": { "type": "string", "pattern": "^[a-z0-9_-]{1,64}$" },
+            "version": { "type": "string", "minLength": 1, "maxLength": 32 }
+          },
+          "additionalProperties": false
+        },
+        "game": { "$ref": "common.schema.json#/$defs/game" },
+        "produces": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^([a-z0-9_]{1,32}:)?[a-z0-9_]{1,64}$" },
+          "uniqueItems": true
+        },
+        "players": {
+          "type": "array",
+          "maxItems": 256,
+          "items": { "$ref": "#/$defs/player_joined" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "map_started": {
+      "type": "object",
+      "required": ["map"],
+      "properties": {
+        "map": { "$ref": "common.schema.json#/$defs/name" },
+        "match": { "$ref": "common.schema.json#/$defs/run_scoped_id" }
+      },
+      "additionalProperties": false
+    },
+    "map_ended": {
+      "type": "object",
+      "required": ["map"],
+      "properties": {
+        "map": { "$ref": "common.schema.json#/$defs/name" },
+        "reason": {
+          "anyOf": [
+            { "enum": ["changed", "vote", "timelimit", "shutdown"] },
+            { "$ref": "common.schema.json#/$defs/namespaced" }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "round_started": {
+      "type": "object",
+      "required": ["round"],
+      "properties": {
+        "round": { "$ref": "common.schema.json#/$defs/run_scoped_id" },
+        "number": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "round_ended": {
+      "type": "object",
+      "required": ["round"],
+      "properties": {
+        "round": { "$ref": "common.schema.json#/$defs/run_scoped_id" },
+        "winner": { "$ref": "common.schema.json#/$defs/team" },
+        "reason": { "$ref": "common.schema.json#/$defs/namespaced" },
+        "scores": {
+          "type": "object",
+          "maxProperties": 16,
+          "additionalProperties": { "type": "integer" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "player_joined": {
+      "type": "object",
+      "required": ["session", "name"],
+      "properties": {
+        "session": { "$ref": "common.schema.json#/$defs/session" },
+        "id": { "$ref": "common.schema.json#/$defs/player_id" },
+        "name": { "$ref": "common.schema.json#/$defs/name" }
+      },
+      "additionalProperties": false
+    },
+    "player_identified": {
+      "type": "object",
+      "required": ["session", "id"],
+      "properties": {
+        "session": { "$ref": "common.schema.json#/$defs/session" },
+        "id": { "$ref": "common.schema.json#/$defs/player_id" }
+      },
+      "additionalProperties": false
+    },
+    "player_left": {
+      "type": "object",
+      "required": ["session"],
+      "properties": {
+        "session": { "$ref": "common.schema.json#/$defs/session" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "additionalProperties": false
+    },
+    "team_changed": {
+      "type": "object",
+      "required": ["session", "team"],
+      "properties": {
+        "session": { "$ref": "common.schema.json#/$defs/session" },
+        "team": { "$ref": "common.schema.json#/$defs/team" },
+        "previous": { "$ref": "common.schema.json#/$defs/team" }
+      },
+      "additionalProperties": false
+    },
+    "player_spawned": {
+      "type": "object",
+      "required": ["player"],
+      "properties": {
+        "player": {
+          "allOf": [
+            { "$ref": "common.schema.json#/$defs/actor" },
+            { "properties": { "kind": { "const": "player" } } }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "chat_message": {
+      "type": "object",
+      "required": ["session", "message", "channel"],
+      "properties": {
+        "session": { "$ref": "common.schema.json#/$defs/session" },
+        "message": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "channel": {
+          "anyOf": [
+            { "enum": ["all", "team"] },
+            { "$ref": "common.schema.json#/$defs/namespaced" }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "kill": {
+      "type": "object",
+      "required": ["victim", "item"],
+      "properties": {
+        "victim": {
+          "allOf": [
+            { "$ref": "common.schema.json#/$defs/actor" },
+            { "properties": { "kind": { "enum": ["player", "npc"] } } }
+          ]
+        },
+        "attacker": { "$ref": "common.schema.json#/$defs/actor" },
+        "assisters": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "$ref": "common.schema.json#/$defs/actor" }
+        },
+        "item": { "$ref": "common.schema.json#/$defs/item" },
+        "attributes": { "$ref": "common.schema.json#/$defs/attributes" }
+      },
+      "additionalProperties": false
+    },
+    "objective_captured": {
+      "type": "object",
+      "required": ["objective", "team"],
+      "properties": {
+        "objective": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "team": { "$ref": "common.schema.json#/$defs/team" },
+        "players": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "$ref": "common.schema.json#/$defs/session" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "extension": {
+      "description": "A namespaced fact. Only its size and shape as an object are checked.",
+      "type": "object",
+      "maxProperties": 64
+    }
+  }
+}
