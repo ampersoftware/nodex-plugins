@@ -15,7 +15,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: rumblefrog/setup-sp@master
         with:
@@ -35,7 +35,7 @@ jobs:
           mkdir -p build/addons/sourcemod/scripting
           cp -r sourcemod/scripting/nodex.sp sourcemod/scripting/nodex build/addons/sourcemod/scripting/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nodex-sourcemod
           path: build
