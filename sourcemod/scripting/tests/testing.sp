@@ -226,8 +226,8 @@ stock void LoadLate()
 #define ALICE "{\"entity\": \"-2147483647\", \"class\": \"player\", \"id\": \"76561197960265729\", \"name\": \"Alice\", \"team\": \"2\"}"
 #define BOB   "{\"entity\": \"-2147483646\", \"class\": \"player\", \"id\": \"76561197960265730\", \"name\": \"Bob\", \"team\": \"3\"}"
 
-int g_iAlice;
-int g_iBob;
+int        g_iAlice;
+int        g_iBob;
 
 // Alice on RED and Bob on BLU, with nothing waiting. Skips the test in other games.
 stock void Setup()
