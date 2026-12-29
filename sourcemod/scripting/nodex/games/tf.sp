@@ -297,7 +297,7 @@ bool Nodex_TfSpawned(int client, JSONObject attributes)
     return true;
 }
 
-void Nodex_TfItems(int client, JSONArray items)
+bool Nodex_TfItems(int client, JSONArray items)
 {
     for (int slot = 0; slot < sizeof(g_sTfSlots); slot++)
     {
@@ -322,6 +322,8 @@ void Nodex_TfItems(int client, JSONArray items)
         items.Push(item);
         delete item;
     }
+
+    return true;
 }
 
 public void Nodex_OnTfPlayerDeath(Event event, const char[] name, bool dontBroadcast)

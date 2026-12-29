@@ -54,7 +54,13 @@ public Action Nodex_OnInventoryTimer(Handle timer)
         Call_StartFunction(null, g_Game.items);
         Call_PushCell(client);
         Call_PushCell(items);
-        Call_Finish();
+        bool holds;
+        Call_Finish(holds);
+        if (!holds)
+        {
+            delete items;
+            continue;
+        }
 
         char inventory[sizeof(g_sInventory[])];
         items.ToString(inventory, sizeof(inventory), JSON_COMPACT);

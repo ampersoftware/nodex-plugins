@@ -14,8 +14,9 @@
 typedef NodexGameMode    = function void(char[] mode, int maxlen);
 // Adds what the game knows of a player who spawned. Returns false when the spawn is not worth reporting.
 typedef NodexGameSpawned = function bool(int client, JSONObject attributes);
-// Adds everything client holds to items. An unchanged inventory must give the same items in the same order.
-typedef NodexGameItems   = function void(int client, JSONArray items);
+// Adds everything client holds to items. An unchanged inventory must give the same items in the same order. Returns false
+// for a player who can't hold anything, such as a zombie.
+typedef NodexGameItems   = function bool(int client, JSONArray items);
 // Adds the teams and the round to the world, with Nodex_AddWorldTeam and Nodex_SetWorldRound.
 typedef NodexGameWorld   = function void();
 // Completes a player of the world, whose shared fields are set. Returns false to leave them out.
