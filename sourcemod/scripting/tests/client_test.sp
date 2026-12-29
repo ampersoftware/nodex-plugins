@@ -15,6 +15,7 @@ public void Test_CreatesItsConVars()
 {
     SPTest_AssertConVar("sm_nodex_url", "");
     SPTest_AssertConVar("sm_nodex_token", "");
+    SPTest_AssertConVar("sm_nodex_debug", "0");
     SPTest_AssertConVar("sm_nodex_version", PLUGIN_VERSION);
 }
 
@@ -388,4 +389,65 @@ public void Test_DropsRequestsBeyondTheQueueLimit()
     Respond(204);
     Say(client, "room again");
     SPTest_AssertEquals(NODEX_MAX_QUEUED_REQUESTS, g_hQueue.Length, "queue after one was sent");
+}
+
+public void Test_PrintsNoRequestsByDefault()
+{
+    Configure();
+    SPTest_SpyNative("PrintToServer");
+
+    ConnectPlayer("Alice", 1);
+    Respond(204);
+
+    SPTest_AssertNativeNotCalled("PrintToServer");
+}
+
+public void Test_PrintsEventsAndTheirAnswersWhenDebugging()
+{
+    Configure();
+    SPTest_SetConVar("sm_nodex_debug", "1");
+
+    ConnectPlayer("Alice", 1);
+    SPTest_AssertOutputContains("[Nodex] POST /v1/events");
+    SPTest_AssertOutputContains("\"type\": \"player_joined\"");
+
+    Respond(0, "Connection refused");
+    SPTest_AssertOutputContains("[Nodex] no answer to the player_joined event: Connection refused");
+
+    SPTest_Advance(1.1);
+    Respond(204);
+    SPTest_AssertOutputContains("[Nodex] HTTP 204 for the player_joined event");
+}
+
+public void Test_PrintsEventsItCannotSendWhenDebugging()
+{
+    SPTest_SetConVar("sm_nodex_debug", "1");
+
+    ConnectPlayer("Alice", 1);
+
+    SPTest_AssertEquals(0, RIPExtFake_RequestCount());
+    SPTest_AssertOutputContains("[Nodex] not sent, no url or token: POST /v1/events");
+    SPTest_AssertOutputContains("\"type\": \"player_joined\"");
+}
+
+public void Test_PrintsLongBodiesInSeveralLines()
+{
+    SPTest_SetConVar("sm_nodex_debug", "1");
+
+    // Two bytes each after an odd start, so that one of them is where the first line ends.
+    char value[1201];
+    for (int i = 0; i < 1200; i += 2)
+    {
+        value[i]     = 0xC3;
+        value[i + 1] = 0xA9;
+    }
+
+    JSONObject body = new JSONObject();
+    body.SetString("k", value);
+    SPTest_SpyNative("PrintToServer");
+    Nodex_DebugRequest(NODEX_DEBUG_EVENTS, "POST", "/v1/events", body);
+    delete body;
+
+    SPTest_AssertNativeCalled("PrintToServer", 3);
+    SPTest_AssertOutputContains("[Nodex]   \xC3\xA9");
 }

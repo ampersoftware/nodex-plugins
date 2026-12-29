@@ -71,6 +71,15 @@ clients never receive them.
 Messages between two players (`sm_psay`, or `@@name` in chat) are reported too. Players may not expect others to read
 them: to keep them private, set `sm_nodex_private_messages 0` in `server.cfg`.
 
+To see what the plugin sends, set `sm_nodex_debug` in the server console. It prints each request and the agent's answer
+there as they happen:
+
+- `sm_nodex_debug 1` prints events, including those not sent because the URL or token is missing
+- `sm_nodex_debug 2` also prints the live world, up to five times a second
+- `sm_nodex_debug 0` turns it off, and is the default
+
+The token is never printed, but chat, player names and SteamIDs are.
+
 ## Building
 
 ```

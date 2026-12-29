@@ -18,6 +18,13 @@
 // How many requests wait for the agent at most; a request made beyond it is dropped.
 #define NODEX_MAX_QUEUED_REQUESTS     256
 
+// What sm_nodex_debug prints: the events, and from the second level the world, which changes up to five times a second.
+#define NODEX_DEBUG_EVENTS            1
+#define NODEX_DEBUG_WORLD             2
+// The longest body sm_nodex_debug prints, and how much of it fits a line of the console, which cuts off longer ones.
+#define NODEX_DEBUG_BODY_LENGTH       16384
+#define NODEX_DEBUG_LINE_LENGTH       900
+
 // A request waiting to be sent: the path under sm_nodex_url, the JSON body, and what it is, for the logs.
 enum struct NodexRequest
 {
@@ -28,6 +35,7 @@ enum struct NodexRequest
 
 ConVar    g_cvUrl;
 ConVar    g_cvToken;
+ConVar    g_cvDebug;
 
 // NodexRequests waiting to be sent, oldest first. The first is in flight while g_bSending is set.
 ArrayList g_hQueue;
@@ -46,6 +54,8 @@ void      Nodex_ClientStart()
 {
     g_cvUrl     = CreateConVar("sm_nodex_url", "", "Address of the Nodex agent's plugins API. Written by the agent.", FCVAR_PROTECTED | FCVAR_DONTRECORD);
     g_cvToken   = CreateConVar("sm_nodex_token", "", "This server's token for the Nodex agent. Written by the agent.", FCVAR_PROTECTED | FCVAR_DONTRECORD);
+
+    g_cvDebug   = CreateConVar("sm_nodex_debug", "0", "Print the requests to the Nodex agent in the server console: 0 none, 1 events, 2 events and the live world.", FCVAR_DONTRECORD, true, 0.0, true, 2.0);
 
     g_hQueue    = new ArrayList(sizeof(NodexRequest));
     g_hRefusals = new StringMap();
@@ -68,6 +78,7 @@ void Nodex_ClientConfigsExecuted()
         for (int i = 0; i < g_hQueue.Length; i++)
         {
             g_hQueue.GetArray(i, queued);
+            Nodex_DebugRequest(NODEX_DEBUG_EVENTS, "not sent, no url or token: POST", queued.path, queued.body);
             delete queued.body;
         }
         g_hQueue.Clear();
@@ -86,6 +97,7 @@ void Nodex_Post(const char[] path, JSONObject body, const char[] label)
     if (g_bConfigsExecuted && !Nodex_ClientIsConfigured())
     {
         Nodex_ClientWarnUnconfigured();
+        Nodex_DebugRequest(NODEX_DEBUG_EVENTS, "not sent, no url or token: POST", path, body);
         delete body;
         return;
     }
@@ -93,6 +105,7 @@ void Nodex_Post(const char[] path, JSONObject body, const char[] label)
     if (g_hQueue.Length >= NODEX_MAX_QUEUED_REQUESTS)
     {
         LogError("%d requests wait for the agent already, dropped the %s", NODEX_MAX_QUEUED_REQUESTS, label);
+        Nodex_DebugRequest(NODEX_DEBUG_EVENTS, "not sent, the queue is full: POST", path, body);
         delete body;
         return;
     }
@@ -143,6 +156,7 @@ void Nodex_ClientSendNext()
     g_hQueue.GetArray(0, queued);
 
     g_bSending = true;
+    Nodex_DebugRequest(NODEX_DEBUG_EVENTS, "POST", queued.path, queued.body);
     // The request handle is freed by ripext; the body stays queued until the agent answered.
     Nodex_ClientRequest(queued.path).Post(queued.body, Nodex_ClientOnResponse);
 }
@@ -177,6 +191,7 @@ public void Nodex_ClientOnResponse(HTTPResponse response, any value, const char[
 
     NodexRequest queued;
     g_hQueue.GetArray(0, queued);
+    Nodex_DebugResponse(NODEX_DEBUG_EVENTS, queued.label, status, error);
 
     // Not reached, throttled, or failing: the agent may take it later.
     if (status == 0 || status == 429 || status >= 500)
@@ -219,6 +234,71 @@ public void Nodex_ClientOnResponse(HTTPResponse response, any value, const char[
     g_iRetrySeconds = 0;
     g_bSending      = false;
     Nodex_ClientSendNext();
+}
+
+/**
+ * Prints a request in the server console, if sm_nodex_debug is at least level. Never prints the token.
+ */
+void Nodex_DebugRequest(int level, const char[] action, const char[] path, JSONObject body)
+{
+    if (g_cvDebug.IntValue < level)
+    {
+        return;
+    }
+
+    // Static, because the whole world is too large for the stack.
+    static char text[NODEX_DEBUG_BODY_LENGTH];
+    text[0] = '\0';
+    body.ToString(text, sizeof(text));
+
+    PrintToServer("[Nodex] %s %s", action, path);
+
+    char line[NODEX_DEBUG_LINE_LENGTH + 1];
+    int  length = strlen(text);
+    for (int start = 0; start < length;)
+    {
+        int end = start + NODEX_DEBUG_LINE_LENGTH;
+        if (end >= length)
+        {
+            end = length;
+        }
+        else
+        {
+            // Not in the middle of a character.
+            while ((text[end] & 0xC0) == 0x80)
+            {
+                end--;
+            }
+        }
+
+        strcopy(line, end - start + 1, text[start]);
+        PrintToServer("[Nodex]   %s", line);
+        start = end;
+    }
+
+    if (length >= sizeof(text) - 4)
+    {
+        PrintToServer("[Nodex]   (the rest is too long to print)");
+    }
+}
+
+/**
+ * Prints the agent's answer to what label names in the server console, if sm_nodex_debug is at least level.
+ */
+void Nodex_DebugResponse(int level, const char[] label, int status, const char[] error)
+{
+    if (g_cvDebug.IntValue < level)
+    {
+        return;
+    }
+
+    if (status == 0)
+    {
+        PrintToServer("[Nodex] no answer to the %s: %s", label, error);
+        return;
+    }
+
+    PrintToServer("[Nodex] HTTP %d for the %s", status, label);
 }
 
 public Action Nodex_ClientOnRetryTimer(Handle timer)

@@ -65,6 +65,9 @@ every start. For this, the TF2 template declares `tf/cfg/sourcemod/nodex.cfg` wi
 variables bound to `plugin-url` and `plugin-token`. Both cvars are `FCVAR_PROTECTED | FCVAR_DONTRECORD`.
 `AutoExecConfig(false, ...)` executes the file without creating it, because the agent owns it.
 
+`sm_nodex_debug` prints requests and answers in the server console: 1 for events, 2 for the world too. Anything new that
+talks to the agent calls `Nodex_DebugRequest` and `Nodex_DebugResponse`. The token must never be printed.
+
 ## Architecture
 
 The plugin speaks the format in `protocol/README.md`. `scripting/nodex.sp` only wires the parts together; each is a file

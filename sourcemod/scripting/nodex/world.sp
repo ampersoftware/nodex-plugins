@@ -617,8 +617,10 @@ public Action Nodex_OnWorldTimer(Handle timer)
     JSONObject body = g_bWorldFull ? Nodex_FullWorld() : Nodex_WorldPatch();
     if (body.Size > 0)
     {
-        g_bWorldSending     = true;
-        g_bWorldFullSent    = g_bWorldFull;
+        g_bWorldSending  = true;
+        g_bWorldFullSent = g_bWorldFull;
+
+        Nodex_DebugRequest(NODEX_DEBUG_WORLD, g_bWorldFull ? "PUT" : "PATCH", "/v1/world", body);
 
         HTTPRequest request = Nodex_ClientRequest("/v1/world");
         if (g_bWorldFull)
@@ -847,13 +849,15 @@ public void Nodex_OnWorldResponse(HTTPResponse response, any generation, const c
 {
     g_bWorldSending = false;
 
+    int status      = view_as<int>(response.Status);
+    Nodex_DebugResponse(NODEX_DEBUG_WORLD, "world", status, error);
+
     // About the map before: the new one is sent whole anyway.
     if (generation != g_iWorldGeneration)
     {
         return;
     }
 
-    int status = view_as<int>(response.Status);
     if (status >= 200 && status < 300)
     {
         NodexWorldState accepted;

@@ -319,3 +319,20 @@ public void Test_RoundsYawAndProgress()
     SPTest_AssertFloatEquals(0.328125, Nodex_Progress(0.33));
     SPTest_AssertFloatEquals(1.0, Nodex_Progress(1.5));
 }
+
+public void Test_PrintsTheWorldOnlyAtTheSecondDebugLevel()
+{
+    StartWorld();
+    SPTest_SetConVar("sm_nodex_debug", "1");
+    SPTest_SpyNative("PrintToServer");
+    Tick();
+    Respond(204);
+    SPTest_AssertNativeNotCalled("PrintToServer");
+
+    SPTest_SetConVar("sm_nodex_debug", "2");
+    SetAlive(g_iAlice, 50);
+    Tick();
+    Respond(204);
+    SPTest_AssertOutputContains("[Nodex] PATCH /v1/world");
+    SPTest_AssertOutputContains("[Nodex] HTTP 204 for the world");
+}
