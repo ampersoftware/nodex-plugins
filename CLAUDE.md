@@ -15,8 +15,8 @@ Each top-level folder is one plugin platform, with its own `CLAUDE.md`, `README.
 (`.github/workflows/<platform>.yml`). Tests for every platform run in `.github/workflows/run-tests.yml`, as one job
 per platform:
 
-| Folder | Platform | Games |
-|---|---|---|
+| Folder       | Platform       | Games           |
+|--------------|----------------|-----------------|
 | `sourcemod/` | SourceMod 1.12 | Team Fortress 2 |
 
 The root `README.md` documents the agent's plugins API. Keep it in step with the agent whenever the contract changes.
@@ -27,6 +27,7 @@ Every plugin speaks the same API: `POST <url>/v1/events` with `Authorization: Be
 `{"type": ..., "payload": {...}}`. The root `README.md` documents the payloads, limits and status codes.
 
 Rules that hold for every plugin:
+
 - **Event types:** the agent only accepts `player_joined`, `player_left` and `chat_message`. Any other type is a 422,
   so a new event needs a handler in the agent first.
 - **Payload fields:** the agent ignores unknown payload fields, so extra fields are safe.
@@ -48,6 +49,7 @@ README's banner.
 ## Adding a platform
 
 Add:
+
 - a top-level folder for the plugin, with its own `CLAUDE.md` and `README.md`;
 - a CI workflow that compiles on every push and publishes a release on a tag `<platform>-v<version>`;
 - a job in `.github/workflows/run-tests.yml` that runs its tests;

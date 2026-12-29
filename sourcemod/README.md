@@ -8,7 +8,7 @@ zip bundles.
 ## Events
 
 | Event           | When                                                                                | Payload                              |
-| --------------- | ----------------------------------------------------------------------------------- | ------------------------------------ |
+|-----------------|-------------------------------------------------------------------------------------|--------------------------------------|
 | `player_joined` | A player passed the admin check, once per connection (not again after a map change) | `name`, `id`                         |
 | `player_left`   | A player disconnected (`player_disconnect`), only if their join was reported        | `name`, `id`, `reason`               |
 | `chat_message`  | A player wrote in the chat or team chat, except silent `/` chat triggers            | `name`, `id`, `message`, `team_only` |

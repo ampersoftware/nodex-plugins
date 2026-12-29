@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Game-server plugins that report players and chat to the Nodex agent.</strong>
+  <strong>Nodex Plugins</strong>
 </p>
 
 <p align="center">
@@ -21,11 +21,14 @@
 
 ---
 
-Nodex is a control panel for running dedicated game servers on your own hardware. The agent on each node runs the servers, but it only sees them from the outside, through their consoles and query ports. These plugins run inside the game. They report players joining and leaving, and chat, to the agent, which passes it on to the panel.
+Nodex is a control panel for running dedicated game servers on your own hardware. The agent on each node runs the
+servers, but it only sees them from the outside, through their consoles and query ports. These plugins run inside the
+game. They report players joining and leaving, and chat, to the agent, which passes it on to the panel.
 
 # Contributing
 
-Issues and pull requests are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) covers setting up, the checks every pull request must pass and the conventions the plugins follow. In short, for the SourceMod plugin:
+Issues and pull requests are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) covers setting up, the checks every pull
+request must pass and the conventions the plugins follow. In short, for the SourceMod plugin:
 
 ```shell
 go install github.com/ampersoftware/sptest/cmd/sptest@latest
@@ -40,4 +43,7 @@ The plugins are open source under the [MIT license](LICENSE).
 
 # Acknowledgements
 
-The plugins are not affiliated with AlliedModders or Valve. SourceMod and SourcePawn are the work of [AlliedModders](https://www.sourcemod.net/). The SourceMod plugin talks HTTP through [REST in Pawn](https://github.com/ErikMinekus/sm-ripext) and is tested with [sptest](https://github.com/ampersoftware/sptest).
+The plugins are not affiliated with AlliedModders or Valve. SourceMod and SourcePawn are the work
+of [AlliedModders](https://www.sourcemod.net/). The SourceMod plugin talks HTTP
+through [REST in Pawn](https://github.com/ErikMinekus/sm-ripext) and is tested
+with [sptest](https://github.com/ampersoftware/sptest).

@@ -2,8 +2,8 @@ name: SourceMod
 
 on:
   push:
-    branches: [main]
-    tags: ['sourcemod-v*']
+    branches: [ main ]
+    tags: [ 'sourcemod-v*' ]
   pull_request:
 
 env:

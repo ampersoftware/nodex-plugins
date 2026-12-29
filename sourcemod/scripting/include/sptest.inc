@@ -118,11 +118,33 @@ native void SPTest_AssertEntityCount(const char[] classname, int count);
 native void SPTest_AssertConVar(const char[] name, const char[] value);
 
 /**
- * Fails the test unless a line the plugin printed or logged contains text.
- * Messages to clients are in the output too, as "[chat #1] text" (chat, hint,
- * center, hud or console, then the client index).
+ * Fails the test unless a line the plugin printed to the server console or
+ * logged contains text. Messages to clients are not output: assert them with
+ * SPTest_AssertMessage.
  */
 native void SPTest_AssertOutputContains(const char[] text);
+
+enum MessageDest
+{
+    MessageDest_Chat,    /**< PrintToChat, or a reply to a command run from a chat trigger. */
+    MessageDest_Console, /**< PrintToConsole, or a reply to a command run from the client's console. */
+    MessageDest_Center,  /**< PrintCenterText. */
+    MessageDest_Hint,    /**< PrintHintText. */
+    MessageDest_Hud      /**< ShowHudText, ShowSyncHudText; ClearSyncHud shows an empty one. */
+};
+
+/**
+ * Fails the test unless the plugin sent client a message on dest that
+ * contains text. Replies to the server console (client 0) are output, not
+ * messages: assert them with SPTest_AssertOutputContains.
+ */
+native void SPTest_AssertMessage(int client, MessageDest dest, const char[] text);
+
+/**
+ * Fails the test if the plugin sent client a message on dest that contains
+ * text, or any message on dest when text is "".
+ */
+native void SPTest_AssertNoMessage(int client, MessageDest dest, const char[] text = "");
 
 /**
  * Fails the test unless the plugin called SetFailState with a message
@@ -195,6 +217,14 @@ native void  SPTest_SetClientConVar(int client, const char[] name, const char[] 
  * clients from "127.0.0.1" until it is set.
  */
 native void  SPTest_SetClientIP(int client, const char[] ip);
+
+/**
+ * Sets the client's admin flags, ADMFLAG_* bits. Clients connect with none,
+ * so admin commands refuse them until this gives them the flags they need
+ * (or ADMFLAG_ROOT). GetUserFlagBits reads them, CheckCommandAccess checks
+ * them and GetUserAdmin returns a valid AdminId for a client with any.
+ */
+native void  SPTest_SetClientFlags(int client, int flags);
 
 /**
  * Runs a console command as client (0 for the server console), formatted like
@@ -347,6 +377,7 @@ native void  SPTest_AddLibrary(const char[] name);
  *     #include <sptest/tf_econ_data>    // TF Econ Data
  *     #include <sptest/tf2items>        // TF2Items
  *     #include <sptest/ripext>          // REST in Pawn (JSON and HTTP)
+ *     #include <sptest/socket>          // Socket (TCP and UDP)
  *
  * A fake puts itself in place in a public named __sptest_setup_<name>, which
  * the runner calls before BeforePluginStart. Write fakes of your own the same
