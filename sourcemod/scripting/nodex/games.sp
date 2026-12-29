@@ -62,6 +62,10 @@ void      Nodex_SelectGame()
     {
         Nodex_CsStart();
     }
+    else if (StrEqual(g_Game.id, "dod"))
+    {
+        Nodex_DodStart();
+    }
 }
 
 /**

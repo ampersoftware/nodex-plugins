@@ -151,7 +151,7 @@ Karl spawned with what his class carries. It is the **whole** inventory, and rep
   "payload": {
     "player": { "id": "76561198000000005", "name": "Karl", "team": "2" },
     "items": [
-      { "slot": "primary", "class": "mg", "attributes": { "clip": 250 } },
+      { "slot": "primary", "class": "30cal", "attributes": { "clip": 150, "ammo": 150 } },
       { "slot": "secondary", "class": "colt", "attributes": { "clip": 7, "ammo": 14 } },
       { "slot": "melee", "class": "amerknife" }
     ]
@@ -379,7 +379,8 @@ The Allies took the church. `objective` is the flag's key in the world. This poi
 
 ### `round_ended`
 
-The Allies hold every flag and win the round. `scores` is the score after it, by team id.
+The Allies hold every flag and win the round. `scores` is how many rounds each team has won after it, by team id.
+`reason` is `all_flags_captured`, `bomb_exploded` or `time_limit`, and left out if the game doesn't say.
 
 ```json
 {
@@ -472,7 +473,7 @@ of each side and two flags: one the Allies are taking, and one nobody owns.
       "name": "Church",
       "team": "3",
       "position": [-512, 940, 32],
-      "objective": { "type": "control_point", "capturing": "2", "progress": 0.5 }
+      "objective": { "type": "control_point", "capturing": "2" }
     },
     "-2140141555": {
       "kind": "objective",
@@ -499,13 +500,13 @@ Only what changed: Ivan moved, and Judy was hit.
 
 ### The flag changes hands
 
-The Allies now own the church, and nobody is capturing it, so `capturing` and `progress` are removed with `null`.
+The Allies now own the church, and nobody is capturing it, so `capturing` is removed with `null`.
 
 `PATCH /v1/world`
 
 ```json
 {
-  "entities": { "-2140143603": { "team": "2", "objective": { "capturing": null, "progress": null } } }
+  "entities": { "-2140143603": { "team": "2", "objective": { "capturing": null } } }
 }
 ```
 
@@ -569,3 +570,4 @@ Judy's entity is removed.
 
 - The flags carry the game's own names, so a panel can label them without knowing the map.
 - A flag nobody owns has no `team`.
+- How far a capture is, is not known, so there is no `progress`.

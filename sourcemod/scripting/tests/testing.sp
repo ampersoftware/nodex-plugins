@@ -14,6 +14,7 @@
 // Properties of the game rules, by name. Zero until a test sets them.
 StringMap g_hFakeGameRules;
 int       g_iFakeScores[4];
+int       g_iFakeTeams[4] = { -1, ... };
 int       g_iFakePlayerResource = -1;
 float     g_flFakeYaw[MAXPLAYERS + 1];
 
@@ -25,6 +26,7 @@ public void __sptest_setup_nodex()
     SPTest_MockNativeIfUsed("GameRules_GetPropEnt", Fake_GameRulesGetPropEnt);
     SPTest_MockNativeIfUsed("GameRules_GetPropFloat", Fake_GameRulesGetPropFloat);
     SPTest_MockNativeIfUsed("GetTeamScore", Fake_GetTeamScore);
+    SPTest_MockNativeIfUsed("GetTeamEntity", Fake_GetTeamEntity);
     SPTest_MockNativeIfUsed("GetPlayerResourceEntity", Fake_GetPlayerResourceEntity);
     SPTest_MockNativeIfUsed("GetClientEyeAngles", Fake_GetClientEyeAngles);
     SPTest_MockNativeIfUsed("ProcessTargetString", Fake_ProcessTargetString);
@@ -49,6 +51,11 @@ float Fake_GameRulesGetPropFloat(const char[] prop, int element)
     float value;
     g_hFakeGameRules.GetValue(prop, value);
     return value;
+}
+
+int Fake_GetTeamEntity(int team)
+{
+    return g_iFakeTeams[team];
 }
 
 int Fake_GetTeamScore(int team)
