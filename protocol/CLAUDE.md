@@ -70,8 +70,8 @@ How the SourceMod plugin is built, and what it does per game, is in `sourcemod/C
 - **`target_type` and `target_id`** replaced `channel`, so that messages between players can be followed. The shared
   types are `all`, `team`, `admins` and `player`. A game can have its own, such as `valheim:nearby`.
 - An admin's announcement is a message to `all` with `attributes.command`. A message without a `player` is the server's.
-- **Private messages are off by default**, because players do not expect others to read them. Announcements and messages
-  to the admins are always sent.
+- **Private messages are on by default**, and the server's owner can turn them off, because players may not expect
+  others to read them. Announcements and messages to the admins are always sent.
 
 ### Inventories
 

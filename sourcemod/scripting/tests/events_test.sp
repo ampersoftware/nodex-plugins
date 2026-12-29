@@ -65,3 +65,44 @@ public void Test_FormatsTimes()
         SPTest_AssertStrEquals(expected[i], time);
     }
 }
+
+public void Test_DoesNotDeclareWhatAMissingGameEventWouldSend()
+{
+    SPTest_StubNative("HookEventEx", false);
+
+    Nodex_HookGameEvent("no_such_event", Nodex_OnPlayerSpawn, "test:first", "test:second");
+
+    SPTest_AssertOutputContains("L [ERROR] the game has no no_such_event event, what depends on it is not reported");
+    SPTest_AssertEquals(-1, g_hProduces.FindString("test:first"));
+    SPTest_AssertEquals(-1, g_hProduces.FindString("test:second"));
+}
+
+public void Test_DeclaresATypeOnce()
+{
+    int count = g_hProduces.Length;
+    Nodex_Produce("test:type");
+    Nodex_Produce("test:type");
+
+    SPTest_AssertEquals(count + 1, g_hProduces.Length);
+}
+
+public void Test_ReportsTheEndOfAMapOnce()
+{
+    Configure();
+    OnMapEnd();
+    OnMapEnd();
+    Drain();
+
+    SPTest_AssertEquals(1, CountEvents("map_ended"));
+}
+
+public void Test_LeavesOutTheContextBetweenTwoMaps()
+{
+    Configure();
+    OnMapEnd();
+    ConnectPlayer("Alice", 1);
+    Drain();
+
+    AssertPlayerBody(1, "player_joined", "Alice", 1);
+    AssertBodyLacks(1, "\"context\"");
+}

@@ -271,3 +271,45 @@ public void Test_ReportsTheTeamOfAPlayerWhoLeftDuringAMapChange()
 
     AssertBodyContains(-1, "\"name\": \"Alice\", \"team\": \"3\"}");
 }
+
+public void Test_IgnoresATeamChangeToTheSameTeam()
+{
+    Configure();
+    int client = ConnectPlayer("Alice", 1);
+    Respond(204);
+
+    FirePlayerTeam(client, 2, 2);
+
+    SPTest_AssertEquals(1, RIPExtFake_RequestCount());
+}
+
+void FirePlayerSpawn(int userId)
+{
+    Event event = CreateEvent("player_spawn");
+    event.SetInt("userid", userId);
+    event.Fire();
+}
+
+public void Test_ReportsASpawnInAGameThatAddsNothingToIt()
+{
+    Configure();
+    g_Game.spawned = INVALID_FUNCTION;
+    int client     = ConnectPlayer("Alice", 1);
+    ChangeClientTeam(client, 2);
+    Respond(204);
+
+    FirePlayerSpawn(GetClientUserId(client));
+
+    AssertEvent(1, "player_spawned", "{\"player\": " ... ALICE... "}");
+}
+
+public void Test_IgnoresSpawnsOfThoseWhoDoNotPlay()
+{
+    Configure();
+    g_Game.spawned = INVALID_FUNCTION;
+
+    FirePlayerSpawn(42);
+    FirePlayerSpawn(GetClientUserId(SPTest_ConnectClient("SourceTV", ClientKind_SourceTV)));
+
+    SPTest_AssertEquals(0, RIPExtFake_RequestCount());
+}

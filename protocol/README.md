@@ -30,7 +30,7 @@ update for each game.
 - **The game's own ids and names.** Nothing is converted or prefixed.
 - **Unknown is left out.** A field is never empty, zero or made up.
 - **No personal data beyond what a player shows in the game.** No IP addresses and no hardware ids. Private messages are
-  sent only if the server's owner turned that on.
+  sent unless the server's owner turned that off.
 
 ## Reporters
 

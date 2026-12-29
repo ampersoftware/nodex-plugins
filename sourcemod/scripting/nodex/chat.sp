@@ -18,10 +18,20 @@ bool   g_bShortcutReported;
 
 void   Nodex_ChatStart()
 {
-    g_cvPrivateMessages            = CreateConVar("sm_nodex_private_messages", "0", "Whether messages between two players (sm_psay) are sent to the Nodex agent.", _, true, 0.0, true, 1.0);
+    g_cvPrivateMessages            = CreateConVar("sm_nodex_private_messages", "1", "Whether messages between two players (sm_psay) are sent to the Nodex agent.", _, true, 0.0, true, 1.0);
 
     // Messages everyone, the admins or one player can read. All of them take the message as their last argument.
-    static const char commands[][] = { "sm_say", "sm_csay", "sm_hsay", "sm_dsay", "sm_tsay", "sm_msay", "sm_chat", "sm_psay" };
+    static const char commands[][] = {
+        "sm_say",
+        "sm_csay",
+        "sm_hsay",
+        "sm_dsay",
+        "sm_tsay",
+        "sm_msay",
+        "sm_chat",
+        "sm_psay"
+    };
+
     for (int i = 0; i < sizeof(commands); i++)
     {
         AddCommandListener(Nodex_OnChatCommand, commands[i]);
@@ -145,7 +155,7 @@ void Nodex_ReportCommandChat(int client, const char[] command, const char[] text
         return;
     }
 
-    // Players do not expect others to read these, so the server's owner has to turn them on.
+    // Players do not expect others to read these, so the server's owner can turn them off.
     if (!g_cvPrivateMessages.BoolValue)
     {
         return;

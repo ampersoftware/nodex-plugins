@@ -166,3 +166,156 @@ public void Test_NeverSendsTooManyEntitiesAndPlayersFirst()
     SPTest_AssertEquals(EntIndexToEntRef(g_iAlice), g_Sent.entities.Get(0, 0));
     SPTest_AssertEquals(sentry, g_Sent.entities.Get(2, 0));
 }
+
+public void Test_SendsTheWholeWorldLongAfterARefusedChange()
+{
+    StartWorld();
+    SetAlive(g_iAlice, 100);
+    Tick();
+    Drain();
+    SetAlive(g_iAlice, 90);
+    Tick();
+    Respond(422);
+    SPTest_AssertOutputContains("L [ERROR] the agent refused a change of the world (HTTP 422), sending all of it in 30 seconds");
+
+    int sent = RIPExtFake_RequestCount();
+    SPTest_Advance(NODEX_WORLD_REFUSED_SECONDS - 1.0);
+    SPTest_AssertEquals(0, CountWorldsSince(sent), "it waits");
+    SPTest_Advance(1.5);
+    SPTest_AssertEquals(1, CountWorldsSince(sent));
+    char method[8];
+    RIPExtFake_GetRequestMethod(FindWorldSince(sent), method, sizeof(method));
+    SPTest_AssertStrEquals("PUT", method);
+}
+
+// Returns the first request of the world from index start on, or -1. Players alive for long send their inventory too.
+int FindWorldSince(int start)
+{
+    char url[512];
+    for (int i = start; i < RIPExtFake_RequestCount(); i++)
+    {
+        RIPExtFake_GetRequestURL(i, url, sizeof(url));
+        if (StrEqual(url, TEST_URL... "/v1/world"))
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+int CountWorldsSince(int start)
+{
+    int count;
+    while ((start = FindWorldSince(start)) != -1)
+    {
+        start++;
+        count++;
+    }
+
+    return count;
+}
+
+public void Test_WaitsLongerAfterEveryFailureUpToThirtySeconds()
+{
+    StartWorld();
+    Tick();
+
+    float waits[] = { 1.0, 2.0, 4.0, 8.0, 16.0, 30.0, 30.0 };
+    for (int i = 0; i < sizeof(waits); i++)
+    {
+        int sent = RIPExtFake_RequestCount();
+        Respond(503);
+        SPTest_Advance(waits[i] - 0.3);
+        SPTest_AssertEquals(sent, RIPExtFake_RequestCount(), "before %.0f seconds", waits[i]);
+        SPTest_Advance(0.6);
+        SPTest_AssertEquals(sent + 1, RIPExtFake_RequestCount(), "after %.0f seconds", waits[i]);
+    }
+}
+
+public void Test_WaitsWhenTheAgentTakesNotEvenTheWholeWorld()
+{
+    StartWorld();
+    Tick();
+    Respond(409);
+
+    SPTest_AssertOutputContains("L [ERROR] the agent could not take the world (HTTP 409), trying again");
+    SPTest_AssertEquals(0, Tick(), "it waits");
+    SPTest_Advance(1.1);
+    AssertBodyContains(-1, "{\"map\": \"itemtest\", ");
+}
+
+public void Test_FindsTheEntitiesAlreadyThereOnAReload()
+{
+    StartWorld();
+    int sentry = SPTest_CreateEntity("obj_sentrygun");
+    LoadLate();
+
+    SPTest_AssertEquals(1, g_hTracked.Length);
+    SPTest_AssertEquals(EntIndexToEntRef(sentry), g_hTracked.Get(0, 0));
+
+    OnEntityCreated(sentry, "obj_sentrygun");
+    SPTest_AssertEquals(1, g_hTracked.Length, "tracked once");
+}
+
+public void Test_StartsOverWhenTheModeChanges()
+{
+    StartWorld();
+    Tick();
+    Drain();
+
+    PlayMvm(1, 7);
+    Tick();
+
+    char method[8];
+    RIPExtFake_GetRequestMethod(-1, method, sizeof(method));
+    SPTest_AssertStrEquals("PUT", method);
+    AssertBodyContains(-1, "{\"map\": \"itemtest\", \"mode\": \"mvm\", ");
+    AssertBodyLacks(-1, "\"score\"");
+}
+
+public void Test_SendsNoWorldBetweenTwoMaps()
+{
+    StartWorld();
+    OnMapEnd();
+    Drain();
+
+    SPTest_AssertEquals(0, Tick());
+}
+
+public void Test_ShowsTheRoundDecidedUntilTheNext()
+{
+    StartWorld();
+    Nodex_StartRound();
+    Nodex_EndRound(2, "");
+    Drain();
+    g_hFakeGameRules.SetValue("m_iRoundState", 5);
+    Tick();
+    AssertBodyContains(-1, "\"round\": {\"number\": 1, \"state\": \"ended\"}");
+    Drain();
+
+    g_hFakeGameRules.SetValue("m_iRoundState", TF_STATE_PREROUND);
+    Tick();
+    AssertWorld("PATCH", "{\"round\": {\"number\": 2, \"state\": \"setup\"}}");
+}
+
+public void Test_LeavesOutTheRoundNumberItDoesNotKnow()
+{
+    StartWorld();
+    g_bRoundsKnown = false;
+    Tick();
+
+    AssertBodyContains(-1, "\"round\": {\"state\": \"running\"}");
+}
+
+public void Test_RoundsYawAndProgress()
+{
+    SPTest_AssertEquals(0, Nodex_Yaw(359.7));
+    SPTest_AssertEquals(359, Nodex_Yaw(-1.0));
+    SPTest_AssertEquals(0, Nodex_Yaw(-360.0));
+    SPTest_AssertEquals(90, Nodex_Yaw(450.0));
+
+    SPTest_AssertFloatEquals(0.0, Nodex_Progress(-0.5));
+    SPTest_AssertFloatEquals(0.328125, Nodex_Progress(0.33));
+    SPTest_AssertFloatEquals(1.0, Nodex_Progress(1.5));
+}

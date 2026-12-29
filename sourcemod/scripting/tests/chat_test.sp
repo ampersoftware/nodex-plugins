@@ -227,26 +227,10 @@ public void Test_ReportsASignInChatWithoutBasechatAsChat()
     AssertBodyContains(1, "\"target_type\": \"all\", \"message\": \"@everyone\"}");
 }
 
-public void Test_KeepsPrivateMessagesToItselfByDefault()
+public void Test_ReportsPrivateMessagesByDefault()
 {
     Configure();
     AllowCommands();
-    int client = ConnectPlayer("Alice", 1);
-    ConnectPlayer("Bob", 2);
-    Drain();
-
-    SPTest_RunCommand(client, "sm_psay Bob secret");
-    OnClientSayCommand(client, "say", "@@Bob secret");
-    Say(client, "@@Bob secret");
-
-    SPTest_AssertEquals(2, RIPExtFake_RequestCount());
-}
-
-public void Test_ReportsPrivateMessagesWhenTurnedOn()
-{
-    Configure();
-    AllowCommands();
-    SPTest_SetConVar("sm_nodex_private_messages", "1");
     int client = ConnectPlayer("Alice", 1);
     ConnectPlayer("Bob", 2);
     Drain();
@@ -264,4 +248,109 @@ public void Test_CutsLongMessagesBetweenCharacters()
     char text[16] = "a\xC3\xA9\xC3\xA9b";
     Nodex_LimitCharacters(text, 2);
     SPTest_AssertStrEquals("a\xC3\xA9", text);
+}
+
+public void Test_IgnoresPrivateMessagesBasechatWouldNotSend()
+{
+    Configure();
+    AllowCommands();
+    SPTest_SetConVar("sm_nodex_private_messages", "1");
+    int client = ConnectPlayer("Alice", 1);
+    ConnectPlayer("Bob", 2);
+    Drain();
+
+    SPTest_RunCommand(client, "sm_psay Bob");
+    SPTest_RunCommand(client, "sm_psay Nobody hello");
+
+    SPTest_AssertEquals(2, RIPExtFake_RequestCount());
+}
+
+public void Test_LeavesOutTheTeamOfTeamChatWithoutATeam()
+{
+    Configure();
+    int client = ConnectPlayer("Alice", 1);
+    Respond(204);
+
+    OnClientSayCommand_Post(client, "say_team", "anyone?");
+
+    AssertEvent(1, "chat_message", "{\"player\": {\"id\": \"76561197960265729\", \"name\": \"Alice\"}, \"target_type\": \"team\", \"message\": \"anyone?\"}");
+}
+
+public void Test_ReportsCommandsTypedInCapitalsByTheirName()
+{
+    Configure();
+    AllowCommands();
+    int client = ConnectPlayer("Alice", 1);
+    Respond(204);
+
+    SPTest_RunCommand(client, "SM_SAY hello");
+
+    AssertBodyContains(-1, "\"message\": \"hello\", \"attributes\": {\"command\": \"sm_say\"}");
+}
+
+public void Test_IgnoresCommandsWithoutAMessage()
+{
+    Configure();
+    AllowCommands();
+    int client = ConnectPlayer("Alice", 1);
+    Respond(204);
+
+    SPTest_RunCommand(client, "sm_say");
+    OnClientSayCommand(client, "say", "@");
+
+    SPTest_AssertEquals(1, RIPExtFake_RequestCount());
+}
+
+public void Test_SendsNoMoreThanTheLongestMessageTheAgentTakes()
+{
+    Configure();
+    int client = ConnectPlayer("Alice", 1);
+    Respond(204);
+
+    char text[NODEX_MAX_MESSAGE_CHARACTERS + 11];
+    for (int i = 0; i < sizeof(text) - 1; i++)
+    {
+        text[i] = 'a';
+    }
+    Say(client, text);
+
+    JSONObject body    = view_as<JSONObject>(RIPExtFake_GetRequestData(1));
+    JSONObject payload = view_as<JSONObject>(body.Get("payload"));
+    char       message[1024];
+    payload.GetString("message", message, sizeof(message));
+    delete payload;
+    delete body;
+    SPTest_AssertEquals(NODEX_MAX_MESSAGE_CHARACTERS, strlen(message));
+}
+
+public void Test_ReportsNoPrivateMessagesWhenTurnedOff()
+{
+    Configure();
+    AllowCommands();
+    SPTest_SetConVar("sm_nodex_private_messages", "0");
+    int client = ConnectPlayer("Alice", 1);
+    ConnectPlayer("Bob", 2);
+    Drain();
+
+    SPTest_RunCommand(client, "sm_psay Bob secret");
+    OnClientSayCommand(client, "say", "@@Bob secret");
+    Say(client, "@@Bob secret");
+
+    SPTest_AssertEquals(2, RIPExtFake_RequestCount());
+}
+
+public void Test_ReportsChatAfterAShortcut()
+{
+    Configure();
+    AllowCommands();
+    int client = ConnectPlayer("Alice", 1);
+
+    // basechat stops the first message, so only the second one gets to OnClientSayCommand_Post.
+    OnClientSayCommand(client, "say", "@everyone");
+    OnClientSayCommand(client, "say", "hello");
+    Say(client, "hello");
+    Drain();
+
+    SPTest_AssertEquals(3, RIPExtFake_RequestCount());
+    AssertBodyContains(2, "\"target_type\": \"all\", \"message\": \"hello\"}");
 }

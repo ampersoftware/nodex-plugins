@@ -37,3 +37,40 @@ public void Test_ReportsAnInventoryWhenItChangesAndNotTooOften()
     SPTest_Advance(6.0);
     SPTest_AssertEquals(3, CountEvents("player_inventory"), "after ten seconds");
 }
+
+public void Test_IgnoresTheInventoriesOfTheDeadAndOfBots()
+{
+    Setup();
+    SetAlive(g_iAlice, 0);
+    SetAlive(g_iBob, 0);
+    int bot = ConnectRobot("Bot");
+    SetAlive(bot, 125);
+    GiveWeapon(bot, "tf_weapon_scattergun", 13, 0);
+
+    SPTest_Advance(2.0);
+    Drain();
+
+    SPTest_AssertEquals(0, CountEvents("player_inventory"));
+}
+
+public void Test_ReportsTheSameInventoryOfAnotherPlayerInTheSlot()
+{
+    Setup();
+    SetAlive(g_iAlice, 200);
+    SetAlive(g_iBob, 0);
+    SPTest_Advance(1.1);
+    Drain();
+    SPTest_AssertEquals(1, CountEvents("player_inventory"));
+
+    int userId = GetClientUserId(g_iAlice);
+    SPTest_DisconnectClient(g_iAlice);
+    FirePlayerDisconnect(userId, "Alice");
+    int carol = ConnectPlayer("Carol", 3);
+    SPTest_AssertEquals(g_iAlice, carol, "Carol takes Alice's slot");
+    SetAlive(carol, 200);
+    SPTest_Advance(1.1);
+    Drain();
+
+    SPTest_AssertEquals(2, CountEvents("player_inventory"));
+    AssertBodyContains(-1, "\"name\": \"Carol\"");
+}

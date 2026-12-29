@@ -72,3 +72,66 @@ public void Test_CountsRoundsFromOneOnEveryMap()
     Nodex_StartRound();
     SPTest_AssertEquals(1, Nodex_CurrentRound());
 }
+
+public void Test_SavesNoRoundItDoesNotKnow()
+{
+    Nodex_RoundsStart();
+    g_bRoundsKnown = false;
+    Nodex_RoundsSave();
+
+    SPTest_AssertConVar("sm_nodex_saved_round", "");
+}
+
+public void Test_RestoresThatNoRoundWasBeingPlayed()
+{
+    Nodex_RoundsStart();
+    Nodex_StartRound();
+    Nodex_EndRound(2, "won");
+
+    Reload();
+
+    SPTest_AssertEquals(0, Nodex_CurrentRound());
+    Nodex_StartRound();
+    SPTest_AssertEquals(2, Nodex_CurrentRound(), "the count goes on");
+}
+
+public void Test_UsesASavedRoundOnlyOnce()
+{
+    Nodex_RoundsStart();
+    Nodex_StartRound();
+    Reload();
+
+    SPTest_AssertConVar("sm_nodex_saved_round", "");
+}
+
+public void Test_IgnoresASavedRoundItCannotRead()
+{
+    Nodex_RoundsStart();
+    SPTest_SetConVar("sm_nodex_saved_round", "1735689600 3");
+    LoadLate();
+
+    SPTest_AssertEquals(0, Nodex_CurrentRound());
+    SPTest_Assert(!g_bRoundsKnown, "the count is not known");
+}
+
+public void Test_EndsARoundOnlyOnce()
+{
+    Configure();
+    Nodex_StartRound();
+    Nodex_EndRound(2, "won", new JSONObject(), new JSONObject());
+    Nodex_EndRound(3, "won", new JSONObject(), new JSONObject());
+    Drain();
+
+    SPTest_AssertEquals(1, CountEvents("round_ended"));
+}
+
+public void Test_EndsAnOpenRoundWhenAnotherStarts()
+{
+    Configure();
+    Nodex_StartRound();
+    Nodex_StartRound();
+    Drain();
+
+    AssertEvent(1, "round_ended", "{\"round\": 1, \"reason\": \"restarted\"}");
+    AssertEvent(2, "round_started", "{\"round\": 2}");
+}

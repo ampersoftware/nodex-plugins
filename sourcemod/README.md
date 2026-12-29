@@ -68,8 +68,8 @@ the file:
 Before each start, the agent rotates the token and then writes both values. Both cvars are `FCVAR_PROTECTED`, so
 clients never receive them.
 
-Messages between two players (`sm_psay`, or `@@name` in chat) are not reported, because players don't expect others to
-read them. To report them, set `sm_nodex_private_messages 1` in `server.cfg`.
+Messages between two players (`sm_psay`, or `@@name` in chat) are reported too. Players may not expect others to read
+them: to keep them private, set `sm_nodex_private_messages 0` in `server.cfg`.
 
 ## Building
 
