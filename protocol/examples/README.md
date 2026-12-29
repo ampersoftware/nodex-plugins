@@ -66,6 +66,8 @@ rounds mixed under one number.
 
 ### Shared types
 
+The agent validates the payload of these, and refuses any other type that does not start with a game's short name.
+
 | Type                 | Sent when                                     | Payload                                                                         |
 |----------------------|-----------------------------------------------|---------------------------------------------------------------------------------|
 | `reporter_started` | A reporter started | `reporter`, `game`, `produces`, `players` already connected |

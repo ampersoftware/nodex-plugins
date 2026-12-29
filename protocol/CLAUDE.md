@@ -11,7 +11,8 @@ One way for any game server to tell the agent, and through it the panel:
 1. **Events:** something happened, such as a kill, a chat message or a player joining. They are stored and counted.
 2. **The world:** what is on the map right now, for a live view. Only the latest state matters.
 
-It must fit every game Nodex supports. A new game, or a new event in a game, must not need a change to the agent.
+It must fit every game Nodex supports. A new game, or a new event only one game has, must not need a change to the agent.
+A new shared type or field does.
 
 ## Status
 
@@ -35,8 +36,10 @@ How the SourceMod plugin is built, and what it does per game, is in `sourcemod/C
 
 - **One request for each event, no batching.** Servers have up to about 100 players. The worst case is about 5 chat
   messages and 20 kills a second, which single requests can carry.
-- **The agent checks only the envelope** and takes any well-formed type. That is what lets a plugin add events without
-  an agent release. Types only one game has start with its short name, such as `tf:uber_deployed`.
+- **The agent validates every shared type**, its payload included, and answers 422 for one it doesn't know. Panels can
+  then rely on what they get. A new shared type or field therefore needs an agent release before a plugin sends it.
+- **Types only one game has** start with its short name, such as `tf:uber_deployed`. The agent checks only their envelope,
+  which lets a plugin add them without an agent release.
 - **`id` is `<run>:<sequence>`.** The run is 16 random hexadecimal characters, new each time the reporter starts. It
   lets the agent drop a retry it already took. Events arrive in order, so the agent only needs the last sequence of each
   run. Never restore a run after a reload: if its sequence were behind, new events would be dropped as duplicates.

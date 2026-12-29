@@ -29,8 +29,9 @@ codes. An agent that does not support the protocol yet answers with 422 or 404.
 
 Rules that hold for every plugin:
 
-- **Event types:** the agent takes any well-formed type and does not check the payload, so a new event needs no change to
-  the agent. Types only one game has start with its short name, such as `tf:uber_deployed`.
+- **Event types:** the agent validates the payload of every type the protocol lists and answers 422 for a plain type it
+  doesn't know, so a new shared type or field needs a change to the agent first. Types only one game has start with its
+  short name, such as `tf:uber_deployed`. The agent takes those without checking the payload.
 - **Token:** the agent issues a new plugin token (`<server id>.<secret>`) on every server start and revokes it when the
   server goes offline. A plugin must never cache it across restarts.
 - **URL and token delivery:** the agent passes both to the server as the environment variables `NODEX_PLUGIN_URL` and

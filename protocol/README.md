@@ -94,8 +94,15 @@ Whoever took part in an event, a person or not:
 ## Event types
 
 A type every game can share has a plain name and is listed here. One only a single game has is `<short name>:<name>`, such
-as `tf:uber_deployed`, and its payload is up to the game. The agent takes any well-formed type and does not check the
-payload.
+as `tf:uber_deployed`, and its payload is up to the game.
+
+The agent answers 422, and the panel never sees the event, when:
+
+- the type is neither listed here nor one of a single game;
+- the payload of a type listed here lacks a required field, or has one of the wrong kind or over its [limit](#limits).
+
+A field that is not listed here is not passed on, so game-specific detail belongs in `attributes`. The payload of a type
+of a single game is passed on as it is, and only has to be an object.
 
 ### `reporter_started`
 
