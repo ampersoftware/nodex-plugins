@@ -336,3 +336,36 @@ int Nodex_EntityTeam(int entity)
 {
     return HasEntProp(entity, Prop_Data, "m_iTeamNum") ? GetEntProp(entity, Prop_Data, "m_iTeamNum") : 0;
 }
+
+/**
+ * Adds the name the game's own event has for what killed.
+ */
+void Nodex_SetWeapon(JSONObject payload, Event event)
+{
+    char weapon[64];
+    event.GetString("weapon", weapon, sizeof(weapon));
+    if (weapon[0] != '\0')
+    {
+        payload.SetString("weapon", weapon);
+    }
+}
+
+/**
+ * Returns the players in the cappers of a capture event, in which each character is a client index.
+ */
+JSONArray Nodex_Cappers(Event event)
+{
+    char cappers[MAXPLAYERS + 1];
+    event.GetString("cappers", cappers, sizeof(cappers));
+
+    JSONArray players = new JSONArray();
+    for (int i = 0; cappers[i] != '\0'; i++)
+    {
+        if (Nodex_IsPlayer(cappers[i]))
+        {
+            Nodex_PushActor(players, Nodex_PlayerActor(cappers[i], true));
+        }
+    }
+
+    return players;
+}

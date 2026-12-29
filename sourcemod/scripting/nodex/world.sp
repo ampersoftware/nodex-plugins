@@ -181,6 +181,8 @@ bool            g_bWorldFailureLogged;
 int             g_iWorldGeneration;
 float           g_flWorldNextTry;
 int             g_iWorldRetrySeconds;
+// When the round's clock runs out, as last read.
+int             g_iWorldEndsAt;
 
 // Where each player was last alive, since a dead player's position is that of their camera.
 int             g_iLastPositionUserId[MAXPLAYERS + 1];
@@ -381,6 +383,55 @@ void Nodex_SetPosition(any[] record, const float position[3])
         // Whole units are far smaller than anything on a map, and keep the updates small.
         record[NodexEntity_Position + axis] = RoundToNearest(position[axis]);
     }
+}
+
+/**
+ * Sets where record faces to where entity does.
+ */
+void Nodex_SetYaw(int entity, any[] record)
+{
+    float angles[3];
+    GetEntPropVector(entity, Prop_Data, "m_angAbsRotation", angles);
+    record[NodexEntity_Yaw] = Nodex_Yaw(angles[1]);
+}
+
+/**
+ * Sets the life and health of something that is not a player in record.
+ */
+void Nodex_SetHealth(int entity, any[] record)
+{
+    int health                    = GetEntProp(entity, Prop_Data, "m_iHealth");
+    record[NodexEntity_Alive]     = health > 0;
+    record[NodexEntity_Health]    = health > 0 ? health : 0;
+    record[NodexEntity_MaxHealth] = GetEntProp(entity, Prop_Data, "m_iMaxHealth");
+}
+
+/**
+ * Shows an entity as it is. For what tumbles, or has no direction.
+ */
+bool Nodex_CollectPlain(int entity, any[] record)
+{
+    return true;
+}
+
+/**
+ * Returns the Unix time at which the game's clock reaches gameTime, or NODEX_UNSET when it already has.
+ */
+any Nodex_EndsAt(float gameTime)
+{
+    float remaining = gameTime - GetGameTime();
+    if (remaining <= 0.0)
+    {
+        return NODEX_UNSET;
+    }
+
+    // Game time and the wall clock don't tick together, so the result can be a second off without the clock changing.
+    int endsAt = GetTime() + RoundToNearest(remaining);
+    if (endsAt - g_iWorldEndsAt > 1 || g_iWorldEndsAt - endsAt > 1)
+    {
+        g_iWorldEndsAt = endsAt;
+    }
+    return g_iWorldEndsAt;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

@@ -5,22 +5,6 @@
 #include "../nodex.sp"
 #include "testing.sp"
 
-void Fire(const char[] name)
-{
-    Event event = CreateEvent(name);
-    event.Fire();
-}
-
-Event DeathEvent(int victim, int attacker, const char[] weapon)
-{
-    Event event = CreateEvent("player_death");
-    event.SetInt("userid", GetClientUserId(victim));
-    event.SetInt("attacker", attacker == 0 ? 0 : GetClientUserId(attacker));
-    event.SetInt("assister", -1);
-    event.SetString("weapon", weapon);
-    return event;
-}
-
 public void Test_ReportsASpawnWithItsClass()
 {
     Setup();

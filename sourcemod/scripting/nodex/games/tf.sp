@@ -189,8 +189,6 @@ int  g_iTfObjectiveResource = INVALID_ENT_REFERENCE;
 bool g_bTfBombDeployed;
 // The tank whose destruction was reported last.
 int  g_iTfDestroyedTank = INVALID_ENT_REFERENCE;
-// When the round's clock ran out as last read.
-int  g_iTfEndsAt;
 
 /**
  * Sets up everything only Team Fortress 2 has.
@@ -240,8 +238,8 @@ void Nodex_TfStart()
     Nodex_TrackClass("tf_projectile_rocket", NodexKind_Projectile, Nodex_TfRocket);
     Nodex_TrackClass("tf_projectile_sentryrocket", NodexKind_Projectile, Nodex_TfRocket);
     Nodex_TrackClass("tf_projectile_energy_ball", NodexKind_Projectile, Nodex_TfRocket);
-    Nodex_TrackClass("tf_projectile_pipe", NodexKind_Projectile, Nodex_TfPipe);
-    Nodex_TrackClass("tf_projectile_pipe_remote", NodexKind_Projectile, Nodex_TfPipe);
+    Nodex_TrackClass("tf_projectile_pipe", NodexKind_Projectile, Nodex_CollectPlain);
+    Nodex_TrackClass("tf_projectile_pipe_remote", NodexKind_Projectile, Nodex_CollectPlain);
     Nodex_TrackClass("tank_boss", NodexKind_Npc, Nodex_TfTank);
 }
 
@@ -346,7 +344,7 @@ public void Nodex_OnTfPlayerDeath(Event event, const char[] name, bool dontBroad
         Nodex_SetOwned(payload, "assisters", assisters);
     }
 
-    Nodex_TfSetWeapon(payload, event);
+    Nodex_SetWeapon(payload, event);
 
     JSONObject attributes = new JSONObject();
     switch (event.GetInt("crit_type"))
@@ -394,19 +392,6 @@ public void Nodex_OnTfUberDeployed(Event event, const char[] name, bool dontBroa
     Nodex_SendEvent("tf:uber_deployed", payload);
 }
 
-/**
- * Adds the name the game's own event has for what killed.
- */
-void Nodex_TfSetWeapon(JSONObject payload, Event event)
-{
-    char weapon[64];
-    event.GetString("weapon", weapon, sizeof(weapon));
-    if (weapon[0] != '\0')
-    {
-        payload.SetString("weapon", weapon);
-    }
-}
-
 // ---------------------------------------------------------------------------------------------------------------------
 // Buildings
 public void Nodex_OnTfBuildingBuilt(Event event, const char[] name, bool dontBroadcast)
@@ -445,7 +430,7 @@ public void Nodex_OnTfBuildingDestroyed(Event event, const char[] name, bool don
     // Buildings that are part of the map have no owner.
     Nodex_SetPlayer(payload, "owner", event.GetInt("userid"));
     Nodex_SetOwned(payload, "building", Nodex_TfBuildingActor(building, type));
-    Nodex_TfSetWeapon(payload, event);
+    Nodex_SetWeapon(payload, event);
     Nodex_SendEvent("tf:building_destroyed", payload);
 }
 
@@ -487,18 +472,7 @@ public void Nodex_OnTfPointCaptured(Event event, const char[] name, bool dontBro
 
     Nodex_SetId(payload, "team", event.GetInt("team"));
 
-    // Each character is the client index of someone who stood on the point.
-    char cappers[MAXPLAYERS + 1];
-    event.GetString("cappers", cappers, sizeof(cappers));
-
-    JSONArray players = new JSONArray();
-    for (int i = 0; cappers[i] != '\0'; i++)
-    {
-        if (Nodex_IsPlayer(cappers[i]))
-        {
-            Nodex_PushActor(players, Nodex_PlayerActor(cappers[i], true));
-        }
-    }
+    JSONArray players = Nodex_Cappers(event);
     if (players.Length > 0)
     {
         payload.Set("players", players);
@@ -787,19 +761,7 @@ any Nodex_TfEndsAt()
         return NODEX_UNSET;
     }
 
-    float remaining = GetEntPropFloat(timer, Prop_Send, "m_flTimerEndTime") - GetGameTime();
-    if (remaining <= 0.0)
-    {
-        return NODEX_UNSET;
-    }
-
-    // Game time and the wall clock don't tick together, so the result can be a second off without the clock changing.
-    int endsAt = GetTime() + RoundToNearest(remaining);
-    if (endsAt - g_iTfEndsAt > 1 || g_iTfEndsAt - endsAt > 1)
-    {
-        g_iTfEndsAt = endsAt;
-    }
-    return g_iTfEndsAt;
+    return Nodex_EndsAt(GetEntPropFloat(timer, Prop_Send, "m_flTimerEndTime"));
 }
 
 bool Nodex_TfIsRunning(int timer)
@@ -855,29 +817,20 @@ bool Nodex_TfBuilding(int entity, any[] record)
     record[NodexEntity_Health]    = GetEntProp(entity, Prop_Send, "m_iHealth");
     record[NodexEntity_MaxHealth] = GetEntProp(entity, Prop_Send, "m_iMaxHealth");
     record[g_iTfLevel]            = GetEntProp(entity, Prop_Send, "m_iUpgradeLevel");
-    Nodex_TfSetYaw(entity, record);
+    Nodex_SetYaw(entity, record);
     return true;
 }
 
 bool Nodex_TfRocket(int entity, any[] record)
 {
-    Nodex_TfSetYaw(entity, record);
-    return true;
-}
-
-bool Nodex_TfPipe(int entity, any[] record)
-{
-    // They tumble, so where they face says nothing.
+    Nodex_SetYaw(entity, record);
     return true;
 }
 
 bool Nodex_TfTank(int entity, any[] record)
 {
-    int health                    = GetEntProp(entity, Prop_Data, "m_iHealth");
-    record[NodexEntity_Alive]     = health > 0;
-    record[NodexEntity_Health]    = health > 0 ? health : 0;
-    record[NodexEntity_MaxHealth] = GetEntProp(entity, Prop_Data, "m_iMaxHealth");
-    Nodex_TfSetYaw(entity, record);
+    Nodex_SetHealth(entity, record);
+    Nodex_SetYaw(entity, record);
     return true;
 }
 
@@ -1008,13 +961,6 @@ bool Nodex_TfPayload(int watcher, any[] record)
     float position[3];
     GetEntPropVector(train, Prop_Data, "m_vecAbsOrigin", position);
     Nodex_SetPosition(record, position);
-    Nodex_TfSetYaw(train, record);
+    Nodex_SetYaw(train, record);
     return true;
-}
-
-void Nodex_TfSetYaw(int entity, any[] record)
-{
-    float angles[3];
-    GetEntPropVector(entity, Prop_Data, "m_angAbsRotation", angles);
-    record[NodexEntity_Yaw] = Nodex_Yaw(angles[1]);
 }
