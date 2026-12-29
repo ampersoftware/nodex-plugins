@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Amper Software S.R.L.
+
 /**
  * What players hold. The game's adapter lists the items, this file decides when to report them.
  *

@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Amper Software S.R.L.
+
 // The outbox: configuration, order, retries and what the agent refuses.
 
 #include "../nodex.sp"

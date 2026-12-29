@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Amper Software S.R.L.
+
 // The count of a map's rounds.
 
 #include "../nodex.sp"

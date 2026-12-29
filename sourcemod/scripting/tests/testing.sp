@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Amper Software S.R.L.
+
 /**
  * What the tests of the plugin share. Include it after nodex.sp.
  */

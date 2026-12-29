@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Amper Software S.R.L.
+
 /**
  * Nodex: reports what happens in the game, and what is on the map, to the Nodex agent running the server.
  *

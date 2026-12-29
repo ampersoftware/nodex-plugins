@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Amper Software S.R.L.
+
 // What players hold. Runs on Team Fortress 2's items.
 
 #include "../nodex.sp"

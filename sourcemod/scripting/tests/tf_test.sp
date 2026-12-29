@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Amper Software S.R.L.
+
 // Team Fortress 2: its events, and what it puts in the world.
 
 #include "../nodex.sp"

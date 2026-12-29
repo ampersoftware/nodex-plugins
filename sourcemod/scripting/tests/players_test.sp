@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Amper Software S.R.L.
+
 // Joins, leaves, teams and spawns.
 
 #include "../nodex.sp"

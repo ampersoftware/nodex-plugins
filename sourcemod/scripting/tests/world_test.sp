@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Amper Software S.R.L.
+
 // The live world: what is sent and when. Runs on Team Fortress 2's world.
 
 #include "../nodex.sp"

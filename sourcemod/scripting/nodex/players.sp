@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Amper Software S.R.L.
+
 /**
  * Who is on the server: players joining, leaving, changing team and spawning, and how anyone is described in an event.
  */

@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Amper Software S.R.L.
+
 // What a server that starts with its configuration sends first.
 
 #include "../nodex.sp"

@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Amper Software S.R.L.
+
 /**
  * Chat: what players write with say and say_team, and what SourceMod's basechat plugin adds, by command (sm_say) or by
  * its shortcuts in chat (@text).

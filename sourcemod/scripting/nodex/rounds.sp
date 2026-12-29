@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Amper Software S.R.L.
+
 /**
  * The count of a map's rounds. The game's adapter says when a round starts and ends, this file numbers and reports it.
  *

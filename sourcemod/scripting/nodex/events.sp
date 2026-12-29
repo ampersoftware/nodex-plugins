@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Amper Software S.R.L.
+
 /**
  * The envelope every event is sent in: its id, when it happened and the map and round it happened in.
  *

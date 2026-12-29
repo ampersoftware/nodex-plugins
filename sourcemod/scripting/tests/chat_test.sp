@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Amper Software S.R.L.
+
 // Chat, and SourceMod's chat commands.
 
 #include "../nodex.sp"

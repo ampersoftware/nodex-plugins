@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Amper Software S.R.L.
+
 /**
  * What differs per game. Everything games share is in the other files, and calls the adapter of the running game through
  * g_Game. To add a game, write nodex/games/<game>.sp and list it in Nodex_SelectGame.

@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Amper Software S.R.L.
+
 /**
  * The live world: who and what is on the map right now. Only the latest state matters, so it is sent apart from the
  * events and nothing of it is ever queued.

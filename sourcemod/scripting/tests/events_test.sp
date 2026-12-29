@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Amper Software S.R.L.
+
 // The envelope of events, and the maps they happen on.
 
 #include "../nodex.sp"
