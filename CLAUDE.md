@@ -19,18 +19,18 @@ per platform:
 |--------------|----------------|-----------------|
 | `sourcemod/` | SourceMod 1.12 | Team Fortress 2 |
 
-The root `README.md` documents the agent's plugins API. Keep it in step with the agent whenever the contract changes.
+`protocol/README.md` documents the agent's plugins API. Keep it in step with the agent whenever the contract changes.
 
 ## The agent contract
 
-Every plugin speaks the same API: `POST <url>/v1/events` with `Authorization: Bearer <token>` and a body of
-`{"type": ..., "payload": {...}}`. The root `README.md` documents the payloads, limits and status codes.
+Every plugin speaks the same API, the Nodex game protocol: events to `POST <url>/v1/events` and the live world to
+`<url>/v1/world`, with `Authorization: Bearer <token>`. `protocol/README.md` documents the payloads, limits and status
+codes. An agent that does not support the protocol yet answers with 422 or 404.
 
 Rules that hold for every plugin:
 
-- **Event types:** the agent only accepts `player_joined`, `player_left` and `chat_message`. Any other type is a 422,
-  so a new event needs a handler in the agent first.
-- **Payload fields:** the agent ignores unknown payload fields, so extra fields are safe.
+- **Event types:** the agent takes any well-formed type and does not check the payload, so a new event needs no change to
+  the agent. Types only one game has start with its short name, such as `tf:uber_deployed`.
 - **Token:** the agent issues a new plugin token (`<server id>.<secret>`) on every server start and revokes it when the
   server goes offline. A plugin must never cache it across restarts.
 - **URL and token delivery:** the agent passes both to the server as the environment variables `NODEX_PLUGIN_URL` and

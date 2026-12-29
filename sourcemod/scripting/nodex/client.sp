@@ -11,8 +11,6 @@
 #endif
 #define _nodex_client_included
 
-#include <ripext>
-
 // How long one request may take before it counts as failed.
 #define NODEX_REQUEST_TIMEOUT_SECONDS 10
 // The longest wait between two tries of a request the agent could not take yet; waits double from one second up to it.
@@ -24,7 +22,7 @@
 enum struct NodexRequest
 {
     char       path[64];
-    char       label[64];
+    char       label[80];
     JSONObject body;
 }
 
@@ -36,13 +34,21 @@ ArrayList g_hQueue;
 bool      g_bSending;
 int       g_iRetrySeconds;
 bool      g_bWarnedUnconfigured;
+// Whether the configuration was read at least once. What happens before that waits for it.
+bool      g_bConfigsExecuted;
+// What the agent refused since the map started, so that an event it does not know is logged once and not at every kill.
+StringMap g_hRefusals;
 
 /**
  * Creates the client's cvars and queue. Call from OnPluginStart.
  */
 void      Nodex_ClientStart()
 {
-    g_hQueue = new ArrayList(sizeof(NodexRequest));
+    g_cvUrl     = CreateConVar("sm_nodex_url", "", "Address of the Nodex agent's plugins API. Written by the agent.", FCVAR_PROTECTED | FCVAR_DONTRECORD);
+    g_cvToken   = CreateConVar("sm_nodex_token", "", "This server's token for the Nodex agent. Written by the agent.", FCVAR_PROTECTED | FCVAR_DONTRECORD);
+
+    g_hQueue    = new ArrayList(sizeof(NodexRequest));
+    g_hRefusals = new StringMap();
 }
 
 /**
@@ -51,23 +57,24 @@ void      Nodex_ClientStart()
 void Nodex_ClientConfigsExecuted()
 {
     g_bWarnedUnconfigured = false;
+    g_hRefusals.Clear();
+
+    // Without a configuration on the first map, there is no agent to keep the first events for.
+    if (!g_bConfigsExecuted && !Nodex_ClientIsConfigured())
+    {
+        Nodex_ClientWarnUnconfigured();
+
+        NodexRequest queued;
+        for (int i = 0; i < g_hQueue.Length; i++)
+        {
+            g_hQueue.GetArray(i, queued);
+            delete queued.body;
+        }
+        g_hQueue.Clear();
+    }
+
+    g_bConfigsExecuted = true;
     Nodex_ClientSendNext();
-}
-
-/**
- * Reports the event of type with payload, taking ownership of payload.
- */
-void Nodex_SendEvent(const char[] type, JSONObject payload)
-{
-    JSONObject body = new JSONObject();
-    body.SetString("type", type);
-    body.Set("payload", payload);
-    delete payload;
-
-    char label[64];
-    FormatEx(label, sizeof(label), "%s event", type);
-
-    Nodex_Post("/v1/events", body, label);
 }
 
 /**
@@ -76,14 +83,9 @@ void Nodex_SendEvent(const char[] type, JSONObject payload)
  */
 void Nodex_Post(const char[] path, JSONObject body, const char[] label)
 {
-    if (!Nodex_ClientIsConfigured())
+    if (g_bConfigsExecuted && !Nodex_ClientIsConfigured())
     {
-        if (!g_bWarnedUnconfigured)
-        {
-            LogError("sm_nodex_url or sm_nodex_token is empty, nothing is sent to the agent (is cfg/sourcemod/nodex.cfg written by the agent?)");
-            g_bWarnedUnconfigured = true;
-        }
-
+        Nodex_ClientWarnUnconfigured();
         delete body;
         return;
     }
@@ -102,6 +104,15 @@ void Nodex_Post(const char[] path, JSONObject body, const char[] label)
 
     g_hQueue.PushArray(request);
     Nodex_ClientSendNext();
+}
+
+void Nodex_ClientWarnUnconfigured()
+{
+    if (!g_bWarnedUnconfigured)
+    {
+        LogError("sm_nodex_url or sm_nodex_token is empty, nothing is sent to the agent (is cfg/sourcemod/nodex.cfg written by the agent?)");
+        g_bWarnedUnconfigured = true;
+    }
 }
 
 bool Nodex_ClientIsConfigured()
@@ -131,6 +142,16 @@ void Nodex_ClientSendNext()
     NodexRequest queued;
     g_hQueue.GetArray(0, queued);
 
+    g_bSending = true;
+    // The request handle is freed by ripext; the body stays queued until the agent answered.
+    Nodex_ClientRequest(queued.path).Post(queued.body, Nodex_ClientOnResponse);
+}
+
+/**
+ * Returns a request to path under sm_nodex_url, with this server's token. The client must be configured.
+ */
+HTTPRequest Nodex_ClientRequest(const char[] path)
+{
     char url[512];
     g_cvUrl.GetString(url, sizeof(url));
 
@@ -139,7 +160,7 @@ void Nodex_ClientSendNext()
     {
         url[length - 1] = '\0';
     }
-    StrCat(url, sizeof(url), queued.path);
+    StrCat(url, sizeof(url), path);
 
     char token[256];
     g_cvToken.GetString(token, sizeof(token));
@@ -147,10 +168,7 @@ void Nodex_ClientSendNext()
     HTTPRequest request = new HTTPRequest(url);
     request.SetHeader("Authorization", "Bearer %s", token);
     request.Timeout = NODEX_REQUEST_TIMEOUT_SECONDS;
-
-    g_bSending      = true;
-    // The request handle is freed by ripext; the body stays queued until the agent answered.
-    request.Post(queued.body, Nodex_ClientOnResponse);
+    return request;
 }
 
 public void Nodex_ClientOnResponse(HTTPResponse response, any value, const char[] error)
@@ -188,9 +206,11 @@ public void Nodex_ClientOnResponse(HTTPResponse response, any value, const char[
 
     // Anything else but a success is a request the agent will never take, such as one it does not validate (422) or
     // from a token that is not this server's current one (401).
-    if (status < 200 || status >= 300)
+    char refusal[96];
+    FormatEx(refusal, sizeof(refusal), "%s %d", queued.label, status);
+    if ((status < 200 || status >= 300) && g_hRefusals.SetValue(refusal, true, false))
     {
-        LogError("the agent refused the %s (HTTP %d), dropped it", queued.label, status);
+        LogError("the agent refused the %s (HTTP %d), dropped it (logged once a map)", queued.label, status);
     }
 
     delete queued.body;

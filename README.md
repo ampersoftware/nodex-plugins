@@ -23,7 +23,8 @@
 
 Nodex is a control panel for running dedicated game servers on your own hardware. The agent on each node runs the
 servers, but it only sees them from the outside, through their consoles and query ports. These plugins run inside the
-game. They report players joining and leaving, and chat, to the agent, which passes it on to the panel.
+game. They report what happens there, such as joins, chat, kills and rounds, and what is on the map right now, to the
+agent, which passes it on to the panel. The [Nodex game protocol](protocol/README.md) describes what they send.
 
 # Contributing
 

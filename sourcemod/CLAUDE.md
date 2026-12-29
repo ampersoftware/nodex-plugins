@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this directory: the SourceMod
-plugin for Team Fortress 2. The repo-wide agent contract is in the root `CLAUDE.md`.
+plugin, for Team Fortress 2 and, later, other Source games. The repo-wide agent contract is in the root `CLAUDE.md`.
 
 ## Building
 
@@ -16,12 +16,21 @@ run:
 
 ## Testing
 
-`scripting/nodex_test.sp` tests the plugin with [sptest](https://github.com/ampersoftware/sptest), which runs it on a
-fake SourceMod server. From the repo root, run:
+The tests run the plugin with [sptest](https://github.com/ampersoftware/sptest) on a fake SourceMod server. From the repo
+root, run:
 
 ```shell
-sptest test sourcemod/scripting/nodex_test.sp
+sptest test sourcemod/scripting/...
+sptest test sourcemod/scripting/... --game cstrike   # as another game
 ```
+
+- `scripting/tests/` has one `<part>_test.sp` for each part of the plugin: `chat_test.sp` tests `nodex/chat.sp`, and
+  `tf_test.sp` the adapter in `nodex/games/tf.sp`. `startup_test.sp` starts with the configuration already there. They are
+  not in `scripting/nodex/`, because the release zip has everything in it.
+- `scripting/tests/testing.sp` is what they share: helpers, and fakes of natives sptest doesn't model, such as
+  `GameRules_GetProp`. `Configure()` keeps the world from being sent, so that a test counts only events; `StartWorld()`
+  turns it on.
+- `sptest.json` puts `scripting/include/` on the include path.
 
 - `scripting/include/sptest/ripext.inc` is sptest's fake of REST in Pawn, vendored from sptest.
     - Request bodies are encoded as RIPExt encodes them (jansson, no flags), so the expected bodies in the tests have a
@@ -29,7 +38,7 @@ sptest test sourcemod/scripting/nodex_test.sp
     - Requests are recorded, not sent. `RIPExtFake_Respond` answers the oldest one and runs the plugin's callback, and
       `RIPExtFake_RespondError` fails it as if the agent could not be reached. The `Respond` helper wraps both.
     - The fake doesn't record a request's timeout, so the test that checks it mocks `HTTPRequest.Timeout.set`.
-- sptest doesn't model `TrimString`, so the test file fakes it.
+- `HasEntProp` with `Prop_Send` is false until the test calls `SPTest_SetEntityNetClass`.
 - sptest can't read convar flags (`ConVar.Flags`, `GetCommandFlags`), so the cvars' flags are untested.
 - Behaviour that only the real game or extension shows, such as the cfg file being executed or a real HTTP request,
   still needs a TF2 server.
@@ -37,8 +46,8 @@ sptest test sourcemod/scripting/nodex_test.sp
 CI runs the tests on every push and pull request (`.github/workflows/run-tests.yml`, which calls sptest's reusable
 workflow `sptest.yml`), once per Valve Source game sptest can run as (`tf`, `cstrike`, `csgo`, `dod`, `hl2mp`,
 `left4dead`, `left4dead2`, `swarm`, `portal2`): the `sourcemod` job's matrix passes each game's folder as the
-workflow's `game` input. The plugin uses no game-specific natives, so the same tests hold on every one of them; a test
-that only makes sense on some games checks `GetEngineVersion()` and calls `SPTest_Skip`.
+workflow's `game` input. The plugin uses no game-specific natives, so the shared tests hold on every one of them. `Setup()` in `testing.sp`
+skips a Team Fortress 2 test in the other games.
 `.github/workflows/sourcemod.yml` compiles on every push with `rumblefrog/setup-sp` (1.12.x).
 A tag `sourcemod-v<version>` publishes a release zip:
 
@@ -58,88 +67,94 @@ variables bound to `plugin-url` and `plugin-token`. Both cvars are `FCVAR_PROTEC
 
 ## Architecture
 
-- `scripting/nodex.sp` is the game side. It creates the cvars, hooks the game, tracks players and builds event
-  payloads.
-- `scripting/nodex/client.sp` is the agent client, `#include`d into `nodex.sp` (not a separate plugin). It is an
-  **outbox**:
+The plugin speaks the format in `protocol/README.md`. `scripting/nodex.sp` only wires the parts together; each is a file
+`#include`d into it, not a separate plugin:
+
+| File                 | What it does                                                                       |
+|----------------------|------------------------------------------------------------------------------------|
+| `nodex/client.sp`    | The outbox: sends events in order, with retries                                    |
+| `nodex/events.sp`    | The envelope (`id`, `occurred_at`, `context`), `produces` and `reporter_started`   |
+| `nodex/rounds.sp`    | Numbers a map's rounds                                                             |
+| `nodex/players.sp`   | Joins, leaves, teams, spawns, and the actor objects that describe anyone           |
+| `nodex/chat.sp`      | Chat, and SourceMod's chat commands and shortcuts                                  |
+| `nodex/inventory.sp` | Compares what players hold, and reports it when it changed                         |
+| `nodex/world.sp`     | The live world: reads it, compares it and sends the difference                     |
+| `nodex/games.sp`     | The interface of a game's adapter, and which one runs                              |
+| `nodex/games/tf.sp`  | Everything only Team Fortress 2 has                                                |
+
+A game without an adapter reports what every Source game has: maps, players and chat. It has no rounds, kills,
+inventories or world.
+
+### Adding a game
+
+Write `nodex/games/<game>.sp`, include it in `nodex.sp` and start it in `Nodex_SelectGame`. Its start function:
+
+- sets the callbacks it has in `g_Game`. All are optional, and without `player` there is no world;
+- calls `Nodex_RoundsStart` if the game has rounds, and then `Nodex_StartRound` and `Nodex_EndRound` from its events;
+- hooks its events with `Nodex_HookGameEvent`, naming the types they send. That is what fills `produces`;
+- names the entity classes to show with `Nodex_TrackClass`, and its own fields with `Nodex_AddEntityAttribute` and
+  `Nodex_AddRoundAttribute`.
+
+Use properties and events, not a game's extension (`tf2.inc`, `cstrike.inc`): the one plugin must load in every game.
+Check their names against the game's page in `protocol/examples/` and its source, and add `tests/<game>_test.sp`.
+
+### Events
+
+- **The outbox:**
     - requests go out one at a time, in order;
     - no answer, 429 and 5xx are retried with backoff (1 s doubling to 30 s) and hold back the requests after them;
-    - any other non-2xx is dropped;
+    - any other non-2xx is dropped, and logged once a map for each type and status;
     - at most 256 requests are queued.
-
-  New endpoints are thin wrappers over `Nodex_Post(path, body, label)`, like `Nodex_SendEvent`.
+- **Code that hooks the game builds only the payload.** `Nodex_SendEvent` adds the rest when the event happens, before it
+  is queued, so a retry sends the same body.
+- **Before the configuration is read** on the first map, events wait in the queue. That is how `reporter_started` and the
+  first `map_started` get out.
+- **Order at the edges:** a start event sets the map or round and then sends. An end event sends and then clears it.
+- **The round survives a plugin reload** in the cvar `sm_nodex_saved_round`, for 5 seconds and on the same map.
+  Otherwise rounds are left out until the next map. The run and the sequence are never saved: a sequence that was behind
+  would reuse ids.
 - **Player tracking:**
     - A player is tracked by **userid**, never by client index, because a userid survives a map change while
       `OnClientPostAdminCheck` and `OnClientDisconnect` fire again on every map change.
     - Joins are reported once per userid. Leaves are reported only from the `player_disconnect` game event, and only for
       a reported join.
-    - Bots are never reported. On a reload, the plugin records the players already in game without reporting them.
+    - Bots send no `player_joined`, `player_left`, `team_changed` or `player_inventory`.
     - `id` is the SteamID64, left out until Steam validates the player.
-- **Requests that need an answer:** SourcePawn runs on the game thread, so a blocking request would freeze the
-  server. Use a callback, and pass the userid as the callback's value (never the client index). When the game must
-  wait for the answer, hold the game step with SourceMod's mechanisms (e.g. `OnClientPreAdminCheck` returning
-  `Plugin_Handled` and later `NotifyPostAdminCheck`). This is not built yet; keep it apart from the outbox, with no
-  queueing and no automatic retries.
+- **Chat commands:** `basechat` stops a message with an `@` shortcut, so `OnClientSayCommand_Post` never sees it.
+  `OnClientSayCommand` does, in every plugin. Both the shortcuts and the commands check access first, because a listener
+  also runs for players who may not use the command.
 
-## Planned: the event envelope
+### The world
 
-Not built yet. The plugin still sends only `type` and `payload`. The new format is in `protocol/examples/README.md`.
+- A record is a row of cells, and texts are numbered by `Nodex_Text`, so comparing two worlds compares cells and makes no
+  JSON for what is the same. `NODEX_UNSET` is a field that is left out.
+- It shares no queue with the events. While a request is out, or being waited for, the world is not even read.
+- After no answer or a 5xx all of it is sent again, because the patch may have been applied: something it added could
+  otherwise stay forever. After a 429 the next patch is enough.
+- An agent that refuses the whole world gets no more until the next map.
 
-- **One place builds it.** `Nodex_SendEvent` adds `id`, `occurred_at` and `context` to every event. Code that hooks the
-  game builds only the payload.
-- **It is built when the event happens**, before the event is queued. A retry sends the same body, so the id, the time
-  and
-  the context never change.
-- **`id`** is `<run>:<sequence>`. The run is two `GetURandomInt()` values formatted as `%08x%08x`, picked in
-  `OnPluginStart`. The sequence is a counter that goes up by one per event.
-- **`context.map`** comes from `GetCurrentMap`. **`context.round`** is the plugin's own count of the game's rounds, back
-  to 1 on each map.
-- **Order at the edges:** a start event sets the map or round and then sends. An end event sends and then clears it.
-  Both
-  then carry their own map or round.
-- **The round survives a plugin reload** in a hidden convar, which SourceMod keeps when the plugin unloads and which is
-  gone when the server restarts:
-    - `OnPluginEnd` saves the map, the round and the time;
-    - `OnPluginStart` restores the round only if the map is the same and just a few seconds have passed;
-    - otherwise the plugin leaves rounds out until the next map.
-- **The run and the sequence are not saved.** A reload starts a new run. If a saved sequence were behind, new events
-  would
-  reuse old ids and the agent would drop them as duplicates.
+### Team Fortress 2
 
-## Planned: chat beyond `say` and `say_team`
+Checked against Valve's [published source](https://github.com/ValveSoftware/source-sdk-2013):
 
-Not built yet. SourceMod's own `basechat` plugin adds messages that the chat hook does not cover:
+- `npc_hurt` is the only event with who destroyed a tank. It comes **before** the damage is taken, so the tank dies when
+  `health` is not more than `damageamount`. It has no weapon name.
+- `mvm_wave_failed` comes only when everyone respawns, and also when a mission loads. A lost wave therefore ends at the
+  robots' `teamplay_round_win`.
+- `player_builtobject` comes again when a carried building is set down (`m_bCarryDeploy`).
+- `teamplay_flag_event` has a client index in `player`, not a userid, and comes before the flag goes home.
+- `m_flCapPercentages` counts down from 1. `m_flLazyCapPerc`, its networked copy, is only updated now and then.
+- A feigned death (Dead Ringer) sends `player_death` too, with `TF_DEATH_FEIGNED`.
 
-| Written with                                                          | `target_type`                                    | `attributes.command` |
-|-----------------------------------------------------------------------|--------------------------------------------------|----------------------|
-| `sm_say`, or `@text` in chat                                          | `all`                                            | `sm_say`             |
-| `sm_csay`, `sm_hsay`, `sm_tsay`, `sm_msay` and other display variants | `all`                                            | The command          |
-| `sm_chat`, or `@text` in team chat                                    | `admins`                                         | `sm_chat`            |
-| `sm_psay`, or `@@name text` in chat                                   | `player`, with the recipient's id in `target_id` | `sm_psay`            |
+Still to confirm on a running server: that every property above can be read there, how long reading a full 100-player
+world takes, and that REST in Pawn sends `PUT` and `PATCH` as expected.
 
-- **The commands and the `@` shortcuts are separate paths**, so both must be handled.
-- **Never report a message twice.** Test on a real server whether `OnClientSayCommand_Post` also sees the `@` shortcuts.
-  A
-  message for the admins must not go out as team chat.
-- **Check access first.** A command listener also fires for players who may not use the command.
-- **From the server console** there is no client, so `player` is left out.
-- **Privacy:** messages to one player are reported only if the cvar `sm_nodex_private_messages` is `1`. It is `0` by
-  default. Everything else is always reported.
-- Private messages sent through other plugins' commands are not seen.
+### Requests that need an answer
 
-## Planned: bots and Mann vs. Machine
-
-Not built yet. The messages are on the Team Fortress 2 page in `protocol/examples/`. The property and event names below
-must be confirmed on a running server.
-
-- **Bots:** `IsFakeClient` decides `bot: true`. Bots still send no `player_joined`, `player_left` or `team_changed`.
-- **Mode:** `mode` is `mvm` when the game rules property `m_bPlayingMannVsMachine` is set. Never decide it by the map's
-  name.
-- **Waves:** `mvm_begin_wave` starts a round, and `mvm_wave_complete` and `mvm_wave_failed` end it. A round is one
-  attempt
-  at a wave. In this mode the ordinary round events must not start or end one too.
-- **Robots** send no `player_spawned`. `m_bIsMiniBoss` tells the giants.
-- **Tank and bomb:** the entity classes `tank_boss` and `item_teamflag`.
+SourcePawn runs on the game thread, so a blocking request would freeze the server. Use a callback, and pass the userid as
+the callback's value (never the client index). When the game must wait for the answer, hold the game step with
+SourceMod's mechanisms (e.g. `OnClientPreAdminCheck` returning `Plugin_Handled` and later `NotifyPostAdminCheck`). This
+is not built yet; keep it apart from the outbox, with no queueing and no automatic retries.
 
 ## Conventions
 

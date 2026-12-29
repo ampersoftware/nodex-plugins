@@ -11,9 +11,9 @@ Security issues don't belong in a public issue: see [`SECURITY.md`](SECURITY.md)
 
 ## The plugins API
 
-Every plugin speaks the agent's plugins API, documented in the [`README`](README.md#plugins-api). A plugin can only
-report the events the agent knows: any other event type is refused. If your change needs a new event, open an issue
-first, because the agent has to learn it before a plugin can send it.
+Every plugin speaks the [Nodex game protocol](protocol/README.md). Use its event types where one fits. An event only one
+game has starts with the game's short name, such as `tf:uber_deployed`, and belongs on the game's page in
+[`protocol/examples/`](protocol/examples/README.md) too.
 
 ## Setting up
 
@@ -49,7 +49,8 @@ The plugins keep a consistent shape. A pull request is much easier to review whe
 - Track players by userid, never by client index, because a client index is reused and its forwards fire again on
   every map change.
 - Comments explain why something is done, not what it does. Log messages are lowercase sentences.
-- Behaviour changes come with tests in the platform's `*_test.sp` file.
+- Behaviour changes come with tests in the `*_test.sp` file of the part they change, such as
+  `sourcemod/scripting/tests/chat_test.sp`.
 
 ## Pull requests
 

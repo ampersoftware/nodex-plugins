@@ -152,8 +152,9 @@ shows here, on the next spawn.
 
 ### `player_inventory`
 
-Carol spawned with her loadout. `class` is the weapon's entity class, which several items share, so `name` and
-`attributes.item` say which item it is. It is the **whole** inventory, and replaces the one before.
+Carol spawned with her loadout. `class` is the weapon's entity class, which several items share, so `attributes.item`
+says which item it is, by its number in the game's item schema. There is no `name`, because a plugin can't read the
+schema. It is the **whole** inventory, and replaces the one before.
 
 ```json
 {
@@ -167,16 +168,14 @@ Carol spawned with her loadout. `class` is the weapon's entity class, which seve
       {
         "slot": "primary",
         "class": "tf_weapon_crossbow",
-        "name": "Crusader's Crossbow",
         "attributes": { "item": 305 }
       },
       {
         "slot": "secondary",
         "class": "tf_weapon_medigun",
-        "name": "Medi Gun",
         "attributes": { "item": 29 }
       },
-      { "slot": "melee", "class": "tf_weapon_bonesaw", "name": "Ubersaw", "attributes": { "item": 37 } }
+      { "slot": "melee", "class": "tf_weapon_bonesaw", "attributes": { "item": 37 } }
     ]
   }
 }
@@ -922,7 +921,7 @@ The same, the other way round.
 #### A tank is destroyed
 
 The tank is not a player, so it has a `class` and a `team`, and no name. It is not a `bot` either: that word is only for
-player entities the game controls.
+player entities the game controls. The game does not say which weapon did it, so there is none.
 
 ```json
 {
@@ -938,8 +937,7 @@ player entities the game controls.
       "name": "Alice",
       "team": "2"
     },
-    "victim": { "entity": "-2125463482", "class": "tank_boss", "team": "3" },
-    "weapon": "tf_projectile_rocket"
+    "victim": { "entity": "-2125463482", "class": "tank_boss", "team": "3" }
   }
 }
 ```

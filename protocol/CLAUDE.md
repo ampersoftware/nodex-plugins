@@ -15,8 +15,9 @@ It must fit every game Nodex supports. A new game, or a new event in a game, mus
 
 ## Status
 
-**Nothing here is built.** The agent and the SourceMod plugin still speak the older format in the root `CLAUDE.md`:
-three event types, no ids, no context and no world.
+**The SourceMod plugin speaks this format**, in full for Team Fortress 2 and with the events every game shares elsewhere.
+It has been tested on a fake server only, not yet with a real one. The agent has to support it before the plugin is
+released: the older format had three event types, no ids, no context and no world.
 
 | File                 | What it is for                                         |
 |----------------------|--------------------------------------------------------|
@@ -26,7 +27,7 @@ three event types, no ids, no context and no world.
 
 They describe the same design. When it changes, change all three.
 
-The plan for the SourceMod plugin is in the "Planned" sections of `sourcemod/CLAUDE.md`.
+How the SourceMod plugin is built, and what it does per game, is in `sourcemod/CLAUDE.md`.
 
 ## Decisions
 
@@ -122,7 +123,6 @@ CounterStrikeSharp, and Valheim needs BepInEx.
 The examples were written from knowledge of the games, not from captured data. Check the names of classes, weapons,
 events and commands before relying on them, and correct the game's page when one is wrong. Also open:
 
-- whether SourceMod's chat hook sees the `@` shortcuts, which would report messages for the admins as team chat;
 - whether an HTTP module for AMX Mod X can send `PUT` and `PATCH`.
 
 ## Editing the examples
