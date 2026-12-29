@@ -15,9 +15,9 @@ Each top-level folder is one plugin platform, with its own `CLAUDE.md`, `README.
 (`.github/workflows/<platform>.yml`). Tests for every platform run in `.github/workflows/run-tests.yml`, as one job
 per platform:
 
-| Folder       | Platform       | Games           |
-|--------------|----------------|-----------------|
-| `sourcemod/` | SourceMod 1.12 | Team Fortress 2 |
+| Folder       | Platform       | Games                                                                                                                        |
+|--------------|----------------|------------------------------------------------------------------------------------------------------------------------------|
+| `sourcemod/` | SourceMod 1.12 | Team Fortress 2, Counter-Strike: Source, Counter-Strike: Global Offensive, Day of Defeat: Source, Left 4 Dead, Left 4 Dead 2 |
 
 `protocol/README.md` documents the agent's plugins API. Keep it in step with the agent whenever the contract changes.
 

@@ -1,7 +1,8 @@
 # CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this directory: the SourceMod
-plugin, for Team Fortress 2 and, later, other Source games. The repo-wide agent contract is in the root `CLAUDE.md`.
+plugin, for Team Fortress 2, Counter-Strike: Source, Counter-Strike: Global Offensive, Day of Defeat: Source and both
+Left 4 Dead games. The repo-wide agent contract is in the root `CLAUDE.md`.
 
 ## Building
 
@@ -47,7 +48,8 @@ CI runs the tests on every push and pull request (`.github/workflows/run-tests.y
 workflow `sptest.yml`), once per Valve Source game sptest can run as (`tf`, `cstrike`, `csgo`, `dod`, `hl2mp`,
 `left4dead`, `left4dead2`, `swarm`, `portal2`): the `sourcemod` job's matrix passes each game's folder as the
 workflow's `game` input. The plugin uses no game-specific natives, so the shared tests hold on every one of them. `Setup()` in `testing.sp`
-skips a Team Fortress 2 test in the other games.
+takes the games a test is for, Team Fortress 2 by default, and skips it in the others. The tests of a game's adapter
+therefore run only with its `--game`.
 `.github/workflows/sourcemod.yml` compiles on every push with `rumblefrog/setup-sp` (1.12.x).
 A tag `sourcemod-v<version>` publishes a release zip:
 
@@ -80,10 +82,14 @@ The plugin speaks the format in `protocol/README.md`. `scripting/nodex.sp` only 
 | `nodex/rounds.sp`    | Numbers a map's rounds                                                             |
 | `nodex/players.sp`   | Joins, leaves, teams, spawns, and the actor objects that describe anyone           |
 | `nodex/chat.sp`      | Chat, and SourceMod's chat commands and shortcuts                                  |
+| `nodex/weapons.sp`   | Weapons in Counter-Strike and Day of Defeat, where a slot can hold several         |
 | `nodex/inventory.sp` | Compares what players hold, and reports it when it changed                         |
 | `nodex/world.sp`     | The live world: reads it, compares it and sends the difference                     |
 | `nodex/games.sp`     | The interface of a game's adapter, and which one runs                              |
 | `nodex/games/tf.sp`  | Everything only Team Fortress 2 has                                                |
+| `nodex/games/cs.sp`  | Both Counter-Strike games                                                          |
+| `nodex/games/dod.sp` | Day of Defeat: Source                                                              |
+| `nodex/games/l4d.sp` | Both Left 4 Dead games                                                             |
 
 A game without an adapter reports what every Source game has: maps, players and chat. It has no rounds, kills,
 inventories or world.
@@ -93,7 +99,9 @@ inventories or world.
 Write `nodex/games/<game>.sp`, include it in `nodex.sp` and start it in `Nodex_SelectGame`. Its start function:
 
 - sets the callbacks it has in `g_Game`. All are optional, and without `player` there is no world;
-- calls `Nodex_RoundsStart` if the game has rounds, and then `Nodex_StartRound` and `Nodex_EndRound` from its events;
+- calls `Nodex_RoundsStart` if the game has rounds, and then `Nodex_StartRound` and `Nodex_EndRound` from its events.
+  `Nodex_DecideRound` ends it in the next frame instead, when the game counts the score or tells the reason only after
+  the first event;
 - hooks its events with `Nodex_HookGameEvent`, naming the types they send. That is what fills `produces`;
 - names the entity classes to show with `Nodex_TrackClass`, and its own fields with `Nodex_AddEntityAttribute` and
   `Nodex_AddRoundAttribute`.
@@ -151,6 +159,42 @@ Checked against Valve's [published source](https://github.com/ValveSoftware/sour
 
 Still to confirm on a running server: that every property above can be read there, how long reading a full 100-player
 world takes, and that REST in Pawn sends `PUT` and `PATCH` as expected.
+
+### The other games
+
+Their game code is not published, so names come from the event lists of the AlliedModders wiki, property dumps and plugins
+made for these games.
+
+**Counter-Strike** (both games):
+
+- `site` in the bomb events is an entity, not a letter. The letter is that of the nearer of `m_bombsiteCenterA` and
+  `m_bombsiteCenterB`, in the scoreboard's entity.
+- The reason of a round's end is the event's `message`, without `#` and `SFUI_Notice_`. The number differs between the
+  games.
+- Global Offensive's variants, such as the M4A1-S, have the class of another weapon. Only the item number tells.
+
+**Day of Defeat: Source:**
+
+- `dod_control_point` has its number in a field SourceMod can't read (it is not in the datamap). The flag is matched to
+  `m_vCPPositions` of the objective resource by position.
+- The score is `m_iRoundsWon` of the team's entity. `GetTeamScore` gives the points for holding flags.
+- How far a capture is, is not reported: no property is known to have it.
+
+**Left 4 Dead** (both games):
+
+- `round_start` can come before `OnMapStart`, so the round starts in the next frame that has a map.
+- `round_end` comes twice in versus, and with `mission_lost` when everyone is down. The first reason wins.
+- `player_death` also comes for creatures, with `userid` 0 and `entityid`. Only the Witch is reported.
+- A Tank that dies sends `player_incapacitated` first.
+- Survivors are told apart by model, because `m_survivorCharacter` means someone else on the first game's maps.
+
+Still to confirm on running servers:
+
+- that all these properties can be read there;
+- in Counter-Strike, whether players spawn before `round_start`, which would leave their spawns without a round;
+- in Day of Defeat, that `dod_win_panel` comes in the same frame as `dod_round_win`. If not, rounds have no reason;
+- in Left 4 Dead, that `player_spawn` comes again when a ghost becomes real, and that `round_start` comes once for each
+  attempt.
 
 ### Requests that need an answer
 

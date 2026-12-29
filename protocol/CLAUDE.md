@@ -16,7 +16,8 @@ A new shared type or field does.
 
 ## Status
 
-**The SourceMod plugin speaks this format**, in full for Team Fortress 2 and with the events every game shares elsewhere.
+**The SourceMod plugin speaks this format**, in full for the six games it supports (see [Games](#games)) and with the
+events every game shares elsewhere.
 It has been tested on a fake server only, not yet with a real one. The agent has to support it before the plugin is
 released: the older format had three event types, no ids, no context and no world.
 

@@ -1,39 +1,48 @@
 # Nodex for SourceMod
 
-Reports what happens on a game server, and what is on the map, to the Nodex agent running it. It is made for Team
-Fortress 2. In other Source games it reports maps, players and chat.
+Reports what happens on a game server, and what is on the map, to the Nodex agent running it. It supports Team Fortress
+2, Counter-Strike: Source, Counter-Strike: Global Offensive, Day of Defeat: Source, Left 4 Dead and Left 4 Dead 2. In
+other Source games it reports maps, players and chat.
 
 Requires SourceMod 1.12 and the [REST in Pawn](https://github.com/ErikMinekus/sm-ripext) extension, which the release
 zip bundles.
 
 The plugin speaks the [Nodex game protocol](../protocol/README.md), which describes every field, and needs an agent that
-supports it. The [Team Fortress 2 page](../protocol/examples/team-fortress-2.md) has an example of each message.
+supports it. Each game has [a page](../protocol/examples/README.md#games) with an example of each message.
 
 ## Events
 
-| Event                                         | When                                                                       | Games |
-|-----------------------------------------------|----------------------------------------------------------------------------|-------|
-| `reporter_started`                            | The plugin started, with the players already in the game                   | All   |
-| `map_started`, `map_ended`                    | The map changed                                                            | All   |
-| `player_joined`                               | A player connected, not again after a map change                           | All   |
-| `player_left`                                 | A player disconnected, with the game's reason                              | All   |
-| `team_changed`                                | A player changed team                                                      | All   |
-| `player_spawned`                              | A player spawned, with their class in Team Fortress 2                      | All   |
-| `chat_message`                                | Chat, team chat, and SourceMod's `sm_say`, `sm_chat` and similar commands  | All   |
-| `round_started`, `round_ended`                | A round, or a wave in Mann vs. Machine                                     | TF2   |
-| `kill`                                        | A player killed or was killed, or a tank was destroyed                     | TF2   |
-| `player_inventory`                            | A player's weapons changed, at most every 10 seconds for each player       | TF2   |
-| `objective_captured`                          | A control point or flag was captured                                       | TF2   |
-| `tf:uber_deployed`                            | A Medic released their charge                                              | TF2   |
-| `tf:building_built`, `tf:building_destroyed`  | A sentry gun, dispenser or teleporter was built or destroyed               | TF2   |
-| `tf:mvm_bomb_deployed`                        | The robots delivered the bomb                                              | TF2   |
-| `tf:mvm_mission_completed`                    | The last wave was won                                                      | TF2   |
+| Event                                                                | When                                                                       | Games       |
+|----------------------------------------------------------------------|----------------------------------------------------------------------------|-------------|
+| `reporter_started`                                                   | The plugin started, with the players already in the game                   | All         |
+| `map_started`, `map_ended`                                           | The map changed                                                            | All         |
+| `player_joined`                                                      | A player connected, not again after a map change                           | All         |
+| `player_left`                                                        | A player disconnected, with the game's reason                              | All         |
+| `team_changed`                                                       | A player changed team                                                      | All         |
+| `player_spawned`                                                     | A player spawned, with their class, survivor or special infected           | All         |
+| `chat_message`                                                       | Chat, team chat, and SourceMod's `sm_say`, `sm_chat` and similar commands  | All         |
+| `round_started`, `round_ended`                                       | A round, a wave in Mann vs. Machine or an attempt at a Left 4 Dead chapter | Supported   |
+| `kill`                                                               | A player killed or was killed, or a tank or Witch was                      | Supported   |
+| `player_inventory`                                                   | A player's weapons changed, at most every 10 seconds for each player       | Supported   |
+| `objective_captured`                                                 | A control point or flag was captured                                       | TF2, DoD:S  |
+| `tf:uber_deployed`                                                   | A Medic released their charge                                              | TF2         |
+| `tf:building_built`, `tf:building_destroyed`                         | A sentry gun, dispenser or teleporter was built or destroyed               | TF2         |
+| `tf:mvm_bomb_deployed`                                               | The robots delivered the bomb                                              | TF2         |
+| `tf:mvm_mission_completed`                                           | The last wave was won                                                      | TF2         |
+| `<game>:bomb_planted`, `<game>:bomb_defused`, `<game>:bomb_exploded` | What happened to the bomb, and at which site                               | CS:S, CS:GO |
+| `<game>:player_incapacitated`, `<game>:player_revived`               | A survivor went down, or was helped up                                     | L4D, L4D2   |
+| `left4dead2:survivor_defibrillated`                                  | A dead survivor was brought back                                           | L4D2        |
+
+*Supported* means the six games above. `<game>` is the game's folder: `cstrike`, `csgo`, `left4dead` or `left4dead2`.
 
 The id of a player is their SteamID64, left out when Steam has not validated them. Bots are marked with `bot`, and don't
 join, leave, change team or have an inventory. Silent `/` chat triggers are not reported.
 
-Weapons are reported by class and item number, without a name. Only the game's item schema has those, and SourceMod can't
-read it. Wearable items, such as shields and boots, are not in the inventory.
+Common infected killed in Left 4 Dead are not reported, because a horde would be hundreds of events. Rounds are not
+counted during a warmup.
+
+In Team Fortress 2, weapons are reported by class and item number, without a name. Only the game's item schema has
+those, and SourceMod can't read it. Wearable items, such as shields and boots, are not in the inventory.
 
 If the plugin is reloaded, it lists the players already in the game in `reporter_started`, without reporting their joins
 again. Their leaves are still reported.
@@ -44,9 +53,16 @@ plugin retries the event after 1 s, then 2 s, 4 s and so on, up to every 30 s. I
 
 ## Live world
 
-In Team Fortress 2 the plugin also keeps the agent up to date on who and what is on the map: players, sentry guns,
-dispensers, teleporters, rockets, pipes, stickybombs, control points, flags, the payload cart, and the tank and bomb of
-Mann vs. Machine. It sends all of it when the map starts, and then what changed, up to five times a second. Nothing of it
+In the supported games the plugin also keeps the agent up to date on who and what is on the map. Besides the players,
+that is:
+
+- **Team Fortress 2:** sentry guns, dispensers, teleporters, rockets, pipes, stickybombs, control points, flags, the
+  payload cart, and the tank and bomb of Mann vs. Machine;
+- **Counter-Strike:** the planted bomb, hostages, thrown grenades and, in Global Offensive, fire;
+- **Day of Defeat: Source:** flags, grenades and rockets;
+- **Left 4 Dead:** the Witch, common infected, thrown items and the Tank's rocks.
+
+It sends all of it when the map starts, and then what changed, up to five times a second. Nothing of it
 is queued: when the agent can't be reached, it gets the newest state afterwards.
 
 ## Configuration
@@ -58,10 +74,10 @@ sm_nodex_token "<server id>.<secret>"
 sm_nodex_url "http://172.18.0.1:3401"
 ```
 
-You don't edit this file. The agent creates a new token on every start, so the TF2 template must have the agent write
+You don't edit this file. The agent creates a new token on every start, so the server's template must have the agent write
 the file:
 
-- declare a `valve-cfg` config file at `tf/cfg/sourcemod/nodex.cfg`
+- declare a `valve-cfg` config file at `<game>/cfg/sourcemod/nodex.cfg`, such as `tf/cfg/sourcemod/nodex.cfg`
 - add the variable `sm_nodex_url`, bound to `plugin-url`
 - add the variable `sm_nodex_token`, bound to `plugin-token`
 
