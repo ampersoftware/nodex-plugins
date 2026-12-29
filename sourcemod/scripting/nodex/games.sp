@@ -66,6 +66,10 @@ void      Nodex_SelectGame()
     {
         Nodex_DodStart();
     }
+    else if (StrEqual(g_Game.id, "left4dead") || StrEqual(g_Game.id, "left4dead2"))
+    {
+        Nodex_L4dStart();
+    }
 }
 
 /**

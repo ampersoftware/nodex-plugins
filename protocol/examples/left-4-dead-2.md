@@ -180,7 +180,6 @@ have no inventory, so none is sent for them. It is the **whole** inventory, and 
       {
         "slot": "secondary",
         "class": "weapon_melee",
-        "name": "Katana",
         "attributes": { "melee": "katana" }
       },
       { "slot": "throwable", "class": "weapon_vomitjar" },
@@ -671,4 +670,8 @@ at once.
 - A survivor bot takes over when a person leaves or idles. The entity stays, and its `player` changes to the bot's name
   with the `id` removed.
 - `attributes.survivor` is the character, which is not the player's name.
+- An infected player choosing where to spawn is in the world with `attributes.ghost`. `player_spawned` comes only when
+  they have spawned.
+- `reason` of `round_ended` is `survivors_dead`, `safe_room_reached` or `finale_won`. In versus and other modes the game
+  may not say how a round ended or who won it, and then `reason` and `winner` are left out.
 - Weapons with a skin or a variant keep the engine's base name.

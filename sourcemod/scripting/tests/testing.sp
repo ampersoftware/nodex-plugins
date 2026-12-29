@@ -15,6 +15,7 @@
 StringMap g_hFakeGameRules;
 int       g_iFakeScores[4];
 int       g_iFakeTeams[4] = { -1, ... };
+char      g_sFakeModels[MAXPLAYERS + 1][64];
 int       g_iFakePlayerResource = -1;
 float     g_flFakeYaw[MAXPLAYERS + 1];
 
@@ -27,6 +28,7 @@ public void __sptest_setup_nodex()
     SPTest_MockNativeIfUsed("GameRules_GetPropFloat", Fake_GameRulesGetPropFloat);
     SPTest_MockNativeIfUsed("GetTeamScore", Fake_GetTeamScore);
     SPTest_MockNativeIfUsed("GetTeamEntity", Fake_GetTeamEntity);
+    SPTest_MockNativeIfUsed("GetClientModel", Fake_GetClientModel);
     SPTest_MockNativeIfUsed("GetPlayerResourceEntity", Fake_GetPlayerResourceEntity);
     SPTest_MockNativeIfUsed("GetClientEyeAngles", Fake_GetClientEyeAngles);
     SPTest_MockNativeIfUsed("ProcessTargetString", Fake_ProcessTargetString);
@@ -56,6 +58,11 @@ float Fake_GameRulesGetPropFloat(const char[] prop, int element)
 int Fake_GetTeamEntity(int team)
 {
     return g_iFakeTeams[team];
+}
+
+int Fake_GetClientModel(int client, char[] model, int maxlen)
+{
+    return strcopy(model, maxlen, g_sFakeModels[client]);
 }
 
 int Fake_GetTeamScore(int team)
@@ -288,7 +295,7 @@ stock int GiveSlotWeapon(int client, const char[] classname, int slot, int clip 
 stock Event DeathEvent(int victim, int attacker, const char[] weapon)
 {
     Event event = CreateEvent("player_death");
-    event.SetInt("userid", GetClientUserId(victim));
+    event.SetInt("userid", victim == 0 ? 0 : GetClientUserId(victim));
     event.SetInt("attacker", attacker == 0 ? 0 : GetClientUserId(attacker));
     event.SetInt("assister", -1);
     event.SetString("weapon", weapon);

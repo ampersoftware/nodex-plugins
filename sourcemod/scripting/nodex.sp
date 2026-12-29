@@ -38,6 +38,7 @@
 #include "nodex/games/tf.sp"
 #include "nodex/games/cs.sp"
 #include "nodex/games/dod.sp"
+#include "nodex/games/l4d.sp"
 
 public Plugin myinfo =
 {
