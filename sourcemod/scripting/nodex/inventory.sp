@@ -15,7 +15,7 @@
 #define NODEX_INVENTORY_CHECK_SECONDS  1.0
 #define NODEX_INVENTORY_REPORT_SECONDS 10.0
 
-// The last inventory reported of each client, whose it was and when.
+// The last inventory reported of each client, without its ammunition, whose it was and when.
 char  g_sInventory[MAXPLAYERS + 1][4096];
 int   g_iInventoryUserId[MAXPLAYERS + 1];
 float g_flInventoryTime[MAXPLAYERS + 1];
@@ -58,6 +58,7 @@ public Action Nodex_OnInventoryTimer(Handle timer)
 
         char inventory[sizeof(g_sInventory[])];
         items.ToString(inventory, sizeof(inventory), JSON_COMPACT);
+        Nodex_RemoveAmmunition(inventory, sizeof(inventory));
 
         if (!known || !StrEqual(inventory, g_sInventory[client]))
         {
@@ -75,4 +76,33 @@ public Action Nodex_OnInventoryTimer(Handle timer)
     }
 
     return Plugin_Continue;
+}
+
+/**
+ * Removes the ammunition from the items in inventory, since shooting and reloading don't change what a player holds.
+ */
+void Nodex_RemoveAmmunition(char[] inventory, int maxlen)
+{
+    // The objects of the original are shared with the payload, so a copy is changed.
+    JSONArray items = JSONArray.FromString(inventory);
+    if (items == null)
+    {
+        return;
+    }
+
+    for (int i = 0; i < items.Length; i++)
+    {
+        JSONObject item = view_as<JSONObject>(items.Get(i));
+        if (item.HasKey("attributes"))
+        {
+            JSONObject attributes = view_as<JSONObject>(item.Get("attributes"));
+            attributes.Remove("clip");
+            attributes.Remove("ammo");
+            delete attributes;
+        }
+        delete item;
+    }
+
+    items.ToString(inventory, maxlen, JSON_COMPACT);
+    delete items;
 }
