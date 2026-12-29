@@ -16,10 +16,19 @@
 // How long after the plugin unloaded its round count is still trusted.
 #define NODEX_ROUND_RESTORE_SECONDS 5
 
+// The two teams that play, in every Source game with an adapter. Below them are spectators and players without a team.
+#define NODEX_TEAM_FIRST            2
+#define NODEX_TEAM_LAST             3
+
 // The number of the current round, or of the last one when none is being played.
 int    g_iRound;
 bool   g_bRoundOpen;
 bool   g_bRoundsKnown;
+
+// The end of the round, between Nodex_DecideRound and the next frame.
+bool   g_bRoundDecided;
+int    g_iRoundWinner;
+char   g_sRoundReason[64];
 
 ConVar g_cvSavedRound;
 
@@ -36,9 +45,10 @@ void   Nodex_RoundsStart()
  */
 void Nodex_RoundsMapStart()
 {
-    g_iRound       = 0;
-    g_bRoundOpen   = false;
-    g_bRoundsKnown = true;
+    g_iRound        = 0;
+    g_bRoundOpen    = false;
+    g_bRoundDecided = false;
+    g_bRoundsKnown  = true;
 }
 
 /**
@@ -115,6 +125,8 @@ void Nodex_StartRound(JSONObject attributes = null)
         return;
     }
 
+    Nodex_FinishRound();
+
     // The game started over without deciding the round, such as after mp_restartgame.
     if (g_bRoundOpen)
     {
@@ -160,7 +172,76 @@ void Nodex_EndRound(int winner, const char[] reason, JSONObject scores = null, J
 
     // Closed after it is sent, so that the event carries its own round.
     Nodex_SendEvent("round_ended", payload);
-    g_bRoundOpen = false;
+    g_bRoundOpen    = false;
+    g_bRoundDecided = false;
+}
+
+/**
+ * Ends the round in the next frame, unless none is being played. For games that say in several events how a round ended, or
+ * may count its score only after the event: of several calls, the first winner and the first reason count. winner is 0 for
+ * nobody, and reason can be empty.
+ */
+void Nodex_DecideRound(int winner, const char[] reason)
+{
+    if (!g_bRoundOpen)
+    {
+        return;
+    }
+
+    if (!g_bRoundDecided)
+    {
+        g_bRoundDecided   = true;
+        g_iRoundWinner    = 0;
+        g_sRoundReason[0] = '\0';
+        RequestFrame(Nodex_OnRoundDecided, g_iRound);
+    }
+
+    if (g_iRoundWinner == 0)
+    {
+        g_iRoundWinner = winner;
+    }
+    if (g_sRoundReason[0] == '\0')
+    {
+        strcopy(g_sRoundReason, sizeof(g_sRoundReason), reason);
+    }
+}
+
+public void Nodex_OnRoundDecided(any round)
+{
+    if (round == g_iRound)
+    {
+        Nodex_FinishRound();
+    }
+}
+
+/**
+ * Reports the end of a round that was decided, without waiting for the next frame.
+ */
+void Nodex_FinishRound()
+{
+    if (!g_bRoundDecided)
+    {
+        return;
+    }
+
+    JSONObject scores;
+    if (g_Game.score != INVALID_FUNCTION)
+    {
+        scores = new JSONObject();
+        for (int team = NODEX_TEAM_FIRST; team <= NODEX_TEAM_LAST; team++)
+        {
+            int score;
+            Call_StartFunction(null, g_Game.score);
+            Call_PushCell(team);
+            Call_Finish(score);
+
+            char id[4];
+            IntToString(team, id, sizeof(id));
+            scores.SetInt(id, score);
+        }
+    }
+
+    Nodex_EndRound(g_iRoundWinner, g_sRoundReason, scores);
 }
 
 /**

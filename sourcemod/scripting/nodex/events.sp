@@ -67,6 +67,14 @@ void Nodex_HookGameEvent(const char[] name, EventHook callback, const char[] typ
 }
 
 /**
+ * Writes the name of an event type only the running game has, such as "csgo:bomb_planted". For adapters of several games.
+ */
+void Nodex_GameType(const char[] name, char[] type, int maxlen)
+{
+    FormatEx(type, maxlen, "%s:%s", g_Game.id, name);
+}
+
+/**
  * Reports the event of type with payload, taking ownership of payload.
  */
 void Nodex_SendEvent(const char[] type, JSONObject payload)

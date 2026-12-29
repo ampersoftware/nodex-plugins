@@ -23,6 +23,7 @@ public void __sptest_setup_nodex()
     g_hFakeGameRules = new StringMap();
     SPTest_MockNativeIfUsed("GameRules_GetProp", Fake_GameRulesGetProp);
     SPTest_MockNativeIfUsed("GameRules_GetPropEnt", Fake_GameRulesGetPropEnt);
+    SPTest_MockNativeIfUsed("GameRules_GetPropFloat", Fake_GameRulesGetPropFloat);
     SPTest_MockNativeIfUsed("GetTeamScore", Fake_GetTeamScore);
     SPTest_MockNativeIfUsed("GetPlayerResourceEntity", Fake_GetPlayerResourceEntity);
     SPTest_MockNativeIfUsed("GetClientEyeAngles", Fake_GetClientEyeAngles);
@@ -41,6 +42,13 @@ int Fake_GameRulesGetPropEnt(const char[] prop, int element)
     int entity = -1;
     g_hFakeGameRules.GetValue(prop, entity);
     return entity;
+}
+
+float Fake_GameRulesGetPropFloat(const char[] prop, int element)
+{
+    float value;
+    g_hFakeGameRules.GetValue(prop, value);
+    return value;
 }
 
 int Fake_GetTeamScore(int team)
@@ -231,12 +239,12 @@ stock void LoadLate()
 int        g_iAlice;
 int        g_iBob;
 
-// Alice on RED and Bob on BLU, with nothing waiting. Skips the test in other games.
-stock void Setup()
+// Alice on team 2 and Bob on team 3, with nothing waiting. Skips the test in other games than game and other.
+stock void Setup(const char[] game = "tf", const char[] other = "")
 {
-    if (!StrEqual(g_Game.id, "tf"))
+    if (!StrEqual(g_Game.id, game) && !StrEqual(g_Game.id, other))
     {
-        SPTest_Skip("only Team Fortress 2 has this");
+        SPTest_Skip("only %s%s%s has this", game, other[0] == '\0' ? "" : " and ", other);
     }
 
     Configure();
@@ -247,6 +255,27 @@ stock void Setup()
     SetEntProp(g_iAlice, Prop_Send, "m_iClass", 3);
     SetEntProp(g_iBob, Prop_Send, "m_iClass", 9);
     Drain();
+}
+
+// Puts a weapon in the hands of client, as the game does: in its slot and in the list of all of them.
+stock int GiveSlotWeapon(int client, const char[] classname, int slot, int clip = -1, int ammoType = -1)
+{
+    int place;
+    while (GetEntPropEnt(client, Prop_Send, "m_hMyWeapons", place) > 0)
+    {
+        place++;
+    }
+
+    // An item number of its own, since that is how sptest knows the slot.
+    int item = 1000 + client * 10 + place;
+    SPTest_DefineItem(item, slot);
+    int weapon = SPTest_CreateEntity(classname);
+    SetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex", item);
+    SetEntProp(weapon, Prop_Send, "m_iClip1", clip);
+    SetEntProp(weapon, Prop_Send, "m_iPrimaryAmmoType", ammoType);
+    EquipPlayerWeapon(client, weapon);
+    SetEntPropEnt(client, Prop_Send, "m_hMyWeapons", weapon, place);
+    return weapon;
 }
 
 stock Event DeathEvent(int victim, int attacker, const char[] weapon)
@@ -262,6 +291,13 @@ stock Event DeathEvent(int victim, int attacker, const char[] weapon)
 stock void Fire(const char[] name)
 {
     Event event = CreateEvent(name);
+    event.Fire();
+}
+
+stock void FireSpawn(int client)
+{
+    Event event = CreateEvent("player_spawn");
+    event.SetInt("userid", GetClientUserId(client));
     event.Fire();
 }
 

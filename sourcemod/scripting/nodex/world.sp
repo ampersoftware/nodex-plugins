@@ -91,6 +91,7 @@ enum
     NodexEntity_Progress,
     NodexEntity_Locked,
     NodexEntity_State,
+    NodexEntity_Site,
     NodexEntity_Carrier,
     NodexEntity_Attributes,
     NodexEntity_Cells = NodexEntity_Attributes + NODEX_MAX_ATTRIBUTES
@@ -222,6 +223,7 @@ void            Nodex_WorldStart()
     Nodex_AddField(g_hEntityFields, "objective", "progress", NodexField_Float, NodexEntity_Progress);
     Nodex_AddField(g_hEntityFields, "objective", "locked", NodexField_Bool, NodexEntity_Locked);
     Nodex_AddField(g_hEntityFields, "objective", "state", NodexField_Text, NodexEntity_State);
+    Nodex_AddField(g_hEntityFields, "objective", "site", NodexField_Text, NodexEntity_Site);
     Nodex_AddField(g_hEntityFields, "objective", "carrier", NodexField_Id, NodexEntity_Carrier);
 
     g_iEntityAttributes  = 0;

@@ -37,6 +37,15 @@ public void Test_DeclaresOnlyWhatTheGameProduces()
     }
 
     AssertBodyLacks(0, "\"tf:");
+    if (g_Game.player != INVALID_FUNCTION)
+    {
+        AssertBodyContains(0, "\"world\"");
+        AssertBodyContains(0, "\"round_started\"");
+        AssertBodyContains(0, "\"kill\"");
+        AssertBodyContains(0, "\"player_inventory\"");
+        return;
+    }
+
     AssertBodyLacks(0, "\"world\"");
     AssertBodyLacks(0, "\"round_started\"");
 }
@@ -53,9 +62,9 @@ public void Test_ReportsTheFirstMapNext()
 
 public void Test_KeepsNoWorldInAGameWithoutAnAdapter()
 {
-    if (StrEqual(g_Game.id, "tf"))
+    if (g_Game.player != INVALID_FUNCTION)
     {
-        SPTest_Skip("Team Fortress 2 has an adapter");
+        SPTest_Skip("this game has an adapter");
     }
 
     SPTest_Advance(2.0);

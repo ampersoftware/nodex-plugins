@@ -9,6 +9,7 @@
  *   nodex/rounds.sp     the count of rounds
  *   nodex/players.sp    joins, leaves, teams and spawns
  *   nodex/chat.sp       chat
+ *   nodex/weapons.sp    how games built like Counter-Strike keep weapons
  *   nodex/inventory.sp  what players hold
  *   nodex/world.sp      the live world
  *   nodex/games.sp      picks the adapter of the running game, in nodex/games/
@@ -31,9 +32,11 @@
 #include "nodex/rounds.sp"
 #include "nodex/players.sp"
 #include "nodex/chat.sp"
+#include "nodex/weapons.sp"
 #include "nodex/inventory.sp"
 #include "nodex/world.sp"
 #include "nodex/games/tf.sp"
+#include "nodex/games/cs.sp"
 
 public Plugin myinfo =
 {
@@ -113,6 +116,7 @@ public void OnMapStart()
 public void OnMapEnd()
 {
     Nodex_WorldMapEnd();
+    Nodex_FinishRound();
 
     if (g_sMap[0] == '\0')
     {

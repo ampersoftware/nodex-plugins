@@ -19,6 +19,8 @@ typedef NodexGameSpawned = function bool(int client, JSONObject attributes);
 typedef NodexGameItems   = function bool(int client, JSONArray items);
 // Adds the teams and the round to the world, with Nodex_AddWorldTeam and Nodex_SetWorldRound.
 typedef NodexGameWorld   = function void();
+// Returns the score of team, for the end of a round.
+typedef NodexGameScore   = function int(int team);
 // Completes a player of the world, whose shared fields are set. Returns false to leave them out.
 typedef NodexGamePlayer  = function bool(int client, any[] entity);
 
@@ -31,6 +33,7 @@ enum struct NodexGame
     NodexGameSpawned spawned;
     NodexGameItems   items;
     NodexGameWorld   world;
+    NodexGameScore   score;
     // Without it, the plugin keeps no live world.
     NodexGamePlayer  player;
 }
@@ -48,11 +51,16 @@ void      Nodex_SelectGame()
     g_Game.spawned = INVALID_FUNCTION;
     g_Game.items   = INVALID_FUNCTION;
     g_Game.world   = INVALID_FUNCTION;
+    g_Game.score   = INVALID_FUNCTION;
     g_Game.player  = INVALID_FUNCTION;
 
     if (StrEqual(g_Game.id, "tf"))
     {
         Nodex_TfStart();
+    }
+    else if (StrEqual(g_Game.id, "cstrike") || StrEqual(g_Game.id, "csgo"))
+    {
+        Nodex_CsStart();
     }
 }
 
