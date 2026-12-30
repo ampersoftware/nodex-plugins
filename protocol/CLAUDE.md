@@ -11,7 +11,8 @@ One way for any game server to tell the agent, and through it the panel:
 1. **Events:** something happened, such as a kill, a chat message or a player joining. They are stored and counted.
 2. **The world:** what is on the map right now, for a live view. Only the latest state matters.
 
-It must fit every game Nodex supports. A new game, or a new event only one game has, must not need a change to the agent.
+It must fit every game Nodex supports. A new game, or a new event only one game has, must not need a change to the
+agent.
 A new shared type or field does.
 
 ## Status
@@ -39,7 +40,8 @@ How the SourceMod plugin is built, and what it does per game, is in `sourcemod/C
   messages and 20 kills a second, which single requests can carry.
 - **The agent validates every shared type**, its payload included, and answers 422 for one it doesn't know. Panels can
   then rely on what they get. A new shared type or field therefore needs an agent release before a plugin sends it.
-- **Types only one game has** start with its short name, such as `tf:uber_deployed`. The agent checks only their envelope,
+- **Types only one game has** start with its short name, such as `tf:uber_deployed`. The agent checks only their
+  envelope,
   which lets a plugin add them without an agent release.
 - **`id` is `<run>:<sequence>`.** The run is 16 random hexadecimal characters, new each time the reporter starts. It
   lets the agent drop a retry it already took. Events arrive in order, so the agent only needs the last sequence of each
@@ -49,9 +51,8 @@ How the SourceMod plugin is built, and what it does per game, is in `sourcemod/C
 - **`reporter_started`, not `source_started`.** "Source" is confusing next to the Source engine. It is not
   `plugin_started` either, because the agent's own console reader can be a reporter. Do not use "source" in this sense
   anywhere.
-
-- **`produces`** in `reporter_started` tells the panel what a server can offer, such as a live map. It also settles which
-  reporter counts when two send the same type: the plugin, for as long as it runs.
+- **`produces`** in `reporter_started` tells the panel what a server can offer, such as a live map. It also settles
+  which reporter counts when two send the same type: the plugin, for as long as it runs.
 
 ### Ids
 
@@ -81,7 +82,8 @@ How the SourceMod plugin is built, and what it does per game, is in `sourcemod/C
 
 - **`player_inventory` is an event, not part of the world.** The agent then needs nothing special for it, and the panel
   still has it after the player left.
-- **It is always the whole inventory**, at most once every 10 seconds for each player. Every change would be far too many
+- **It is always the whole inventory**, at most once every 10 seconds for each player. Every change would be far too
+  many
   in games such as Minecraft. Ammunition alone is not a change.
 - Valheim has none, because its server never sees inventories.
 
@@ -116,8 +118,8 @@ SourceMod covers Team Fortress 2, Counter-Strike: Source, Global Offensive, Day 
 games. AMX Mod X covers Counter-Strike, Day of Defeat and Team Fortress Classic. Counter-Strike 2 needs
 CounterStrikeSharp, and Valheim needs BepInEx.
 
-- **Order proposed:** Team Fortress 2, then Left 4 Dead 2, which tests killers that are not people with the same plugin,
-  then Counter-Strike 2, which tests the protocol outside SourceMod.
+- **Next proposed:** Counter-Strike 2, which tests the protocol outside SourceMod. The SourceMod plugin already
+  supports its six games.
 - **Minecraft** is out of scope for now. Its page only shows that the protocol fits.
 - **Abiotic Factor** has no mod platform, so it has only joins and leaves, by name.
 - **Valheim** may miss kills, because the players' own games simulate the creatures.

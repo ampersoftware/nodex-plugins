@@ -63,8 +63,9 @@ The plugins keep a consistent shape. A pull request is much easier to review whe
 ## Adding a platform
 
 Each platform lives in its own top-level folder, with a `README.md` covering its events, configuration and build. It
-needs a CI workflow that compiles it on every push and publishes a release on a tag `<platform>-v<version>`, and a row
-in the plugins table in the root [`README.md`](README.md).
+needs a CI workflow that compiles it on every pull request and push to `main` and publishes a release on a tag
+`<platform>-v<version>`, a job in [`run-tests.yml`](.github/workflows/run-tests.yml) that runs its tests, and a mention
+in the root [`README.md`](README.md).
 
 ## Releasing
 

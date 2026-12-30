@@ -3,7 +3,8 @@
 > **Status: draft, version 1.** Nothing here is final until the agent ships it. Open questions are listed at the end.
 
 The Nodex game protocol is one model of what happens on a game server, shared by every game Nodex supports. Plugins, and
-the agent's own readers of server consoles, describe a server in it. The panel builds its live views and statistics on it
+the agent's own readers of server consoles, describe a server in it. The panel builds its live views and statistics on
+it
 without knowing which game produced the data.
 
 This document defines the format. [`examples/`](examples/README.md) explains it further and shows every event and world
@@ -23,9 +24,11 @@ update for each game.
 
 ## Principles
 
-- **Game-agnostic core, game-specific detail.** Players, teams, maps, rounds and kills mean the same in every game. Detail
+- **Game-agnostic core, game-specific detail.** Players, teams, maps, rounds and kills mean the same in every game.
+  Detail
   only one game has goes in `attributes` or in an event type of its own, and never needs a change to the agent.
-- **Events and the world.** What happened is an event: it is stored and counted. What is true right now is the world: only
+- **Events and the world.** What happened is an event: it is stored and counted. What is true right now is the world:
+  only
   the latest state matters.
 - **The game's own ids and names.** Nothing is converted or prefixed.
 - **Unknown is left out.** A field is never empty, zero or made up.
@@ -88,12 +91,14 @@ Whoever took part in an event, a person or not:
 - Ids are strings, also when they are numbers, and are only compared, never taken apart.
 - A **player id** is the persistent account id in the game's own format, never a connection or slot number. It is unique
   only within its game.
-- An **entity key** is the engine's own for a live entity, in a form that is not reused at once. It means nothing after the
+- An **entity key** is the engine's own for a live entity, in a form that is not reused at once. It means nothing after
+  the
   entity is gone, and a player can get a new one when they respawn.
 
 ## Event types
 
-A type every game can share has a plain name and is listed here. One only a single game has is `<short name>:<name>`, such
+A type every game can share has a plain name and is listed here. One only a single game has is `<short name>:<name>`,
+such
 as `tf:uber_deployed`, and its payload is up to the game.
 
 The agent answers 422, and the panel never sees the event, when:
@@ -192,7 +197,8 @@ A player entered the game world alive.
 
 ### `player_inventory`
 
-What a player holds changed. It carries the whole inventory and replaces the one before. A reporter sends it at most once
+What a player holds changed. It carries the whole inventory and replaces the one before. A reporter sends it at most
+once
 every 10 seconds for each player.
 
 | Field    | Required | Description                                                                                                        |
@@ -241,7 +247,8 @@ A team captured something.
 What is on the map right now, for the live view. The agent keeps only the latest world, in memory.
 
 - `PUT /v1/world` replaces it. A plugin sends it when it starts, when the map changes and after a 409.
-- `PATCH /v1/world` changes it, as a [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396): objects are merged, arrays
+- `PATCH /v1/world` changes it, as a [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396): objects are merged,
+  arrays
   and values are replaced, and `null` removes. The map can't be patched.
 
 | Field      | Required | Description                                                                                                                                     |
@@ -303,16 +310,16 @@ After any patch, the world must still have every required field. A new entity th
 What each game can produce, and from where. *Console* is a reader in the agent. This table is a plan, not a statement of
 what ships today.
 
-| Game                             | Short name        | Mod platform                    | Console                                                 | Plugin adds                                        |
+| Game                             | Short name        | Mod platform                    | Console                                             | Plugin adds                                        |
 |----------------------------------|-------------------|---------------------------------|-----------------------------------------------------|----------------------------------------------------|
 | Team Fortress 2                  | `tf`              | SourceMod                       | Joins, leaves, chat, teams, kills, rounds, captures | Positions, health, classes, objectives, inventory  |
-| Counter-Strike: Source           | `cstrike`         | SourceMod                       | Joins, leaves, chat, teams, kills, rounds           | Positions, health, inventory                       |
-| Counter-Strike: Global Offensive | `csgo`            | SourceMod                       | Joins, leaves, chat, teams, kills, rounds           | Positions, health, inventory                       |
-| Counter-Strike 2                 | `cs2`             | CounterStrikeSharp              | Joins, leaves, chat, teams, kills, rounds           | Positions, health, inventory                       |
+| Counter-Strike: Source           | `cstrike`         | SourceMod                       | Joins, leaves, chat, teams, kills, rounds           | Positions, health, objectives, inventory           |
+| Counter-Strike: Global Offensive | `csgo`            | SourceMod                       | Joins, leaves, chat, teams, kills, rounds           | Positions, health, objectives, inventory           |
+| Counter-Strike 2                 | `cs2`             | CounterStrikeSharp              | Joins, leaves, chat, teams, kills, rounds           | Positions, health, objectives, inventory           |
 | Day of Defeat: Source            | `dod`             | SourceMod                       | Joins, leaves, chat, teams, kills, rounds, captures | Positions, health, classes, objectives, inventory  |
-| Left 4 Dead                      | `left4dead`       | SourceMod                       | Joins, leaves, chat                                 | Kills, positions, health, inventory                |
-| Left 4 Dead 2                    | `left4dead2`      | SourceMod                       | Joins, leaves, chat                                 | Kills, positions, health, inventory                |
-| Counter-Strike                   | `cstrike_goldsrc` | AMX Mod X                       | Joins, leaves, chat, teams, kills, rounds           | Positions, health, inventory                       |
+| Left 4 Dead                      | `left4dead`       | SourceMod                       | Joins, leaves, chat                                 | Kills, teams, rounds, positions, health, inventory |
+| Left 4 Dead 2                    | `left4dead2`      | SourceMod                       | Joins, leaves, chat                                 | Kills, teams, rounds, positions, health, inventory |
+| Counter-Strike                   | `cstrike_goldsrc` | AMX Mod X                       | Joins, leaves, chat, teams, kills, rounds           | Positions, health, objectives, inventory           |
 | Day of Defeat                    | `dod_goldsrc`     | AMX Mod X                       | Joins, leaves, chat, teams, kills, rounds           | Positions, health, objectives, inventory           |
 | Team Fortress Classic            | `tfc`             | AMX Mod X                       | Joins, leaves, chat, teams, kills                   | Positions, health, classes, inventory              |
 | Minecraft                        | `minecraft`       | Paper, Fabric (not planned yet) | Joins, leaves, chat, deaths                         | Kills by item, positions, health, inventory        |

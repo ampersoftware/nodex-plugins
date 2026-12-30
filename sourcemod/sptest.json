@@ -1,4 +1,6 @@
 {
-  "version": "1.12",
-  "includeDirs": ["scripting/include"]
+    "version": "1.12",
+    "includeDirs": [
+        "scripting/include"
+    ]
 }

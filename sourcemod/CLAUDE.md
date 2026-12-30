@@ -17,23 +17,23 @@ run:
 
 ## Testing
 
-The tests run the plugin with [sptest](https://github.com/ampersoftware/sptest) on a fake SourceMod server. From the repo
-root, run:
+The tests run the plugin with [sptest](https://github.com/ampersoftware/sptest) on a fake SourceMod server. From the
+repo root, run:
 
 ```shell
 sptest test sourcemod/scripting/...
 sptest test sourcemod/scripting/... --game cstrike   # as another game
 ```
 
-- `scripting/tests/` has one `<part>_test.sp` for each part of the plugin: `chat_test.sp` tests `nodex/chat.sp`, and
+- `scripting/tests/` has a `<part>_test.sp` for most parts of the plugin: `chat_test.sp` tests `nodex/chat.sp`, and
   `tf_test.sp` the adapter in `nodex/games/tf.sp`. `world_test.sp` tests both `nodex/world.sp` and
-  `nodex/world_sync.sp`. `startup_test.sp` starts with the configuration already there. They are
-  not in `scripting/nodex/`, because the release zip has everything in it.
+  `nodex/world_sync.sp`. The helpers the adapters share, such as `nodex/weapons.sp` and `nodex/objectives.sp`, are
+  tested through the adapters. `startup_test.sp` starts with the configuration already there. They are not in
+  `scripting/nodex/`, because the release zip has everything in it.
 - `scripting/tests/testing.sp` is what they share: helpers, and fakes of natives sptest doesn't model, such as
   `GameRules_GetProp`. `Configure()` keeps the world from being sent, so that a test counts only events; `StartWorld()`
   turns it on.
 - `sptest.json` puts `scripting/include/` on the include path.
-
 - `scripting/include/sptest/ripext.inc` is sptest's fake of REST in Pawn, vendored from sptest.
     - Request bodies are encoded as RIPExt encodes them (jansson, no flags), so the expected bodies in the tests have a
       space after `:` and `,`.
@@ -43,15 +43,16 @@ sptest test sourcemod/scripting/... --game cstrike   # as another game
 - `HasEntProp` with `Prop_Send` is false until the test calls `SPTest_SetEntityNetClass`.
 - sptest can't read convar flags (`ConVar.Flags`, `GetCommandFlags`), so the cvars' flags are untested.
 - Behaviour that only the real game or extension shows, such as the cfg file being executed or a real HTTP request,
-  still needs a TF2 server.
+  still needs a real game server.
 
-CI runs the tests on every push and pull request (`.github/workflows/run-tests.yml`, which calls sptest's reusable
-workflow `sptest.yml`), once per Valve Source game sptest can run as (`tf`, `cstrike`, `csgo`, `dod`, `hl2mp`,
-`left4dead`, `left4dead2`, `swarm`, `portal2`): the `sourcemod` job's matrix passes each game's folder as the
-workflow's `game` input. The plugin uses no game-specific natives, so the shared tests hold on every one of them. `Setup()` in `testing.sp`
-takes the games a test is for, Team Fortress 2 by default, and skips it in the others. The tests of a game's adapter
-therefore run only with its `--game`.
-`.github/workflows/sourcemod.yml` compiles on every push with `rumblefrog/setup-sp` (1.12.x).
+CI runs the tests on every pull request and push to `main` (`.github/workflows/run-tests.yml`, which calls sptest's
+reusable workflow `sptest.yml`), once per Valve Source game sptest can run as (`tf`, `cstrike`, `csgo`, `dod`, `hl2mp`,
+`left4dead`, `left4dead2`, `swarm`, `portal2`): the `sourcemod` job's matrix passes each game's folder as the workflow's
+`game` input. The plugin uses no game-specific natives, so the shared tests hold on every one of them. `Setup()` in
+`testing.sp` takes the games a test is for, Team Fortress 2 by default, and skips it in the others. The tests of a
+game's adapter therefore run only with its `--game`.
+
+`.github/workflows/sourcemod.yml` compiles on the same occasions with `rumblefrog/setup-sp` (1.12.x).
 A tag `sourcemod-v<version>` publishes a release zip:
 
 - the compiled plugin;
@@ -64,7 +65,7 @@ Bump `PLUGIN_VERSION` in `scripting/nodex.sp` to match the tag.
 
 SourcePawn can't read environment variables, so the plugin gets the agent's URL and token from
 `cfg/sourcemod/nodex.cfg`, through the cvars `sm_nodex_url` and `sm_nodex_token`. The agent writes that file before
-every start. For this, the TF2 template declares `tf/cfg/sourcemod/nodex.cfg` with the `valve-cfg` parser, and
+every start. For this, a server's template declares `<game>/cfg/sourcemod/nodex.cfg` with the `valve-cfg` parser, and
 variables bound to `plugin-url` and `plugin-token`. Both cvars are `FCVAR_PROTECTED | FCVAR_DONTRECORD`.
 `AutoExecConfig(false, ...)` executes the file without creating it, because the agent owns it.
 
@@ -122,9 +123,11 @@ Check their names against the game's page in `protocol/examples/` and its source
     - no answer, 429 and 5xx are retried with backoff (1 s doubling to 30 s) and hold back the requests after them;
     - any other non-2xx is dropped, and logged once a map for each type and status;
     - at most 256 requests are queued.
-- **Code that hooks the game builds only the payload.** `Nodex_SendEvent` adds the rest when the event happens, before it
+- **Code that hooks the game builds only the payload.** `Nodex_SendEvent` adds the rest when the event happens, before
+  it
   is queued, so a retry sends the same body.
-- **Before the configuration is read** on the first map, events wait in the queue. That is how `reporter_started` and the
+- **Before the configuration is read** on the first map, events wait in the queue. That is how `reporter_started` and
+  the
   first `map_started` get out.
 - **Order at the edges:** a start event sets the map or round and then sends. An end event sends and then clears it.
 - **The round survives a plugin reload** in the cvar `sm_nodex_saved_round`, for 5 seconds and on the same map.
@@ -143,12 +146,14 @@ Check their names against the game's page in `protocol/examples/` and its source
 
 ### The world
 
-- A record is a row of cells, and texts are numbered by `Nodex_Text`, so comparing two worlds compares cells and makes no
+- A record is a row of cells, and texts are numbered by `Nodex_Text`, so comparing two worlds compares cells and makes
+  no
   JSON for what is the same. `NODEX_UNSET` is a field that is left out.
 - It shares no queue with the events. While a request is out, or being waited for, the world is not even read.
 - After no answer or a 5xx all of it is sent again, because the patch may have been applied: something it added could
   otherwise stay forever. After a 429 the next patch is enough.
-- An agent that refuses the whole world gets no more until the next map.
+- After a refused patch, all of it is sent 30 seconds later. An agent that refuses the whole world gets no more until
+  the next map.
 
 ### Team Fortress 2
 
@@ -168,7 +173,8 @@ world takes, and that REST in Pawn sends `PUT` and `PATCH` as expected.
 
 ### The other games
 
-Their game code is not published, so names come from the event lists of the AlliedModders wiki, property dumps and plugins
+Their game code is not published, so names come from the event lists of the AlliedModders wiki, property dumps and
+plugins
 made for these games.
 
 **Counter-Strike** (both games):
@@ -204,7 +210,8 @@ Still to confirm on running servers:
 
 ### Requests that need an answer
 
-SourcePawn runs on the game thread, so a blocking request would freeze the server. Use a callback, and pass the userid as
+SourcePawn runs on the game thread, so a blocking request would freeze the server. Use a callback, and pass the userid
+as
 the callback's value (never the client index). When the game must wait for the answer, hold the game step with
 SourceMod's mechanisms (e.g. `OnClientPreAdminCheck` returning `Plugin_Handled` and later `NotifyPostAdminCheck`). This
 is not built yet; keep it apart from the outbox, with no queueing and no automatic retries.
@@ -215,7 +222,7 @@ is not built yet; keep it apart from the outbox, with no queueing and no automat
 - Every function that is not a SourceMod forward is prefixed `Nodex_`, callbacks included (`Nodex_On…`). Client
   internals use `Nodex_Client…`.
 - JSON handles are owned explicitly: functions that take a `JSONObject` document that they take ownership and
-  `delete` it. ripext frees an `HTTPRequest` itself after `Post`/`Get`.
+  `delete` it. ripext frees an `HTTPRequest` itself once it is sent (`Post`, `Put`, `Patch`).
 - The REST in Pawn includes are vendored in `scripting/include/` (version 1.3.2). When upgrading, update them together
   with `RIPEXT_VERSION` in the workflow.
 - Comments explain why something is done, not what it does. Log messages are lowercase sentences.

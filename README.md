@@ -26,6 +26,9 @@ servers, but it only sees them from the outside, through their consoles and quer
 game. They report what happens there, such as joins, chat, kills and rounds, and what is on the map right now, to the
 agent, which passes it on to the panel. The [Nodex game protocol](protocol/README.md) describes what they send.
 
+So far there is one plugin, for [SourceMod](sourcemod/README.md). It supports Team Fortress 2, Counter-Strike: Source,
+Counter-Strike: Global Offensive, Day of Defeat: Source, Left 4 Dead and Left 4 Dead 2.
+
 # Contributing
 
 Issues and pull requests are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) covers setting up, the checks every pull

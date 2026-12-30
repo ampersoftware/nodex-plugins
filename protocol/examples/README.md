@@ -4,7 +4,8 @@ Example messages for every game Nodex supports: each event a reporter sends, and
 updated.
 Read this page first. It explains what is the same everywhere, and the game pages show the rest.
 
-> **Status: draft.** The [protocol](../README.md) defines the format, and these pages show it at work. The ids, positions
+> **Status: draft.** The [protocol](../README.md) defines the format, and these pages show it at work. The ids,
+> positions
 > and numbers are made up. Class, weapon and other in-game names are written from knowledge of each game and must be
 > confirmed on a running server when its plugin is built.
 
@@ -51,8 +52,7 @@ An event is something that happened. It is sent once, when it happens, as the bo
 ### Context
 
 The reporter fills in `context` when the event **happens**, not when it is sent. An event can wait through retries, and
-by
-then the map or the round may be another.
+by then the map or the round may be another.
 
 - **`map`** is there from `map_started` to `map_ended`, both included.
 - **`round`** is there from `round_started` to `round_ended`, both included. An event without it did not happen during a
@@ -60,9 +60,8 @@ then the map or the round may be another.
 - **`reporter_started`** has no `context`. It is about the reporter, not about the game.
 
 A reporter that can't be sure of the round's number, such as after it was reloaded in the middle of a map, leaves
-`round`
-out until the next map. It also sends no `round_started` or `round_ended` until then. A missing round is better than two
-rounds mixed under one number.
+`round` out until the next map. It also sends no `round_started` or `round_ended` until then. A missing round is better
+than two rounds mixed under one number.
 
 ### Shared types
 
@@ -70,7 +69,7 @@ The agent validates the payload of these, and refuses any other type that does n
 
 | Type                 | Sent when                                     | Payload                                                                         |
 |----------------------|-----------------------------------------------|---------------------------------------------------------------------------------|
-| `reporter_started` | A reporter started | `reporter`, `game`, `produces`, `players` already connected |
+| `reporter_started`   | A reporter started                            | `reporter`, `game`, `produces`, `players` already connected                     |
 | `map_started`        | The server loaded a map                       | `map`, `mode` if the game has modes                                             |
 | `map_ended`          | The server is leaving a map                   | `map`                                                                           |
 | `round_started`      | A round went live                             | `round`, `attributes`                                                           |
@@ -79,7 +78,7 @@ The agent validates the payload of these, and refuses any other type that does n
 | `player_left`        | A player disconnected                         | `player`, `reason` in the game's own words                                      |
 | `team_changed`       | A player changed team                         | `player`, `team`, `previous`                                                    |
 | `player_spawned`     | A player entered the game world alive         | `player`, `attributes`                                                          |
-| `player_inventory` | What a player holds changed | `player`, `items` |
+| `player_inventory`   | What a player holds changed                   | `player`, `items`                                                               |
 | `chat_message`       | Someone wrote in the chat                     | `player`, `target_type`, `target_id`, `message`, `attributes`                   |
 | `kill`               | A player killed or was killed                 | `victim`, and if known `attacker`, `assisters`, `weapon`, `cause`, `attributes` |
 | `objective_captured` | A team captured something                     | `objective`, `name`, `team`, `players`                                          |
@@ -124,9 +123,9 @@ Without a `player`, the server itself wrote the message, such as an announcement
 A message written with a command, and not in the ordinary chat, names the command in `attributes.command`, such as
 `sm_say`. An admin's announcement is therefore a message to `all` with a command.
 
-Messages between two players are not public in the game. A reporter sends them only if the server's owner turned that
-on,
-and a panel should show them only to staff who may read them. Announcements and messages to the admins are always sent.
+Messages between two players are not public in the game. A reporter sends them unless the server's owner turned that
+off, and a panel should show them only to staff who may read them. Announcements and messages to the admins are always
+sent.
 
 ### What a reporter can send
 
@@ -134,7 +133,8 @@ and a panel should show them only to staff who may read them. Announcements and 
 [world](#world). With it:
 
 - a panel knows what to offer, such as no live map for a server without `world`;
-- no event is counted twice when a server has two reporters, such as a plugin and the agent's console reader. For as long
+- no event is counted twice when a server has two reporters, such as a plugin and the agent's console reader. For as
+  long
   as the plugin runs, the types it produces are taken only from it.
 
 It says what **can** come, not what will. A type that is not listed may be ignored.
@@ -145,15 +145,16 @@ It says what **can** come, not what will. A type that is not listed may be ignor
 after a spawn and when something changed, but **at most once every 10 seconds for each player**. Changes in between are
 part of the next one. Ammunition alone is not a change.
 
-| Field of an item | Meaning |
-|---|---|
-| `slot` | Where it is, by the game's own name or the obvious one, such as `primary`. Several items can share a slot. |
-| `class` | The game's own name for the item. |
-| `name` | The name shown in the game, if the class does not say enough. |
-| `count` | How many, where items stack. Left out means one. |
-| `attributes` | Anything only this game has, such as `clip`. |
+| Field of an item | Meaning                                                                                                    |
+|------------------|------------------------------------------------------------------------------------------------------------|
+| `slot`           | Where it is, by the game's own name or the obvious one, such as `primary`. Several items can share a slot. |
+| `class`          | The game's own name for the item.                                                                          |
+| `name`           | The name shown in the game, if the class does not say enough.                                              |
+| `count`          | How many, where items stack. Left out means one.                                                           |
+| `attributes`     | Anything only this game has, such as `clip`.                                                               |
 
-An empty slot is left out. A player with nothing has an empty `items`. It is an event and not part of the world, so it is
+An empty slot is left out. A player with nothing has an empty `items`. It is an event and not part of the world, so it
+is
 kept and can still be shown after the player left.
 
 ### Rules for ids
@@ -163,15 +164,13 @@ kept and can still be shown after the player left.
 - **They are only compared, never taken apart.** What is inside differs per game.
 - **An account id must outlast the connection.** A client slot or connection number is not one.
 - **An entity key says which thing, not which person.** It can change when a player respawns, and it means nothing after
-  the
-  entity is gone.
+  the entity is gone.
 - **An account id is only unique within its game**, so store it together with the game.
 
 ## World
 
 The world is what is true right now: who and what is on the map, and where. It is only for the live view. The agent
-keeps
-the latest one in memory and never stores its history.
+keeps the latest one in memory and never stores its history.
 
 ### `PUT /v1/world`: all of it
 
@@ -198,8 +197,7 @@ This is [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396). Values are a
 "minus 85"), so applying a patch twice does no harm.
 
 One request is in flight at a time. The plugin compares the game with the last world the agent **accepted**, so if a
-patch
-fails, the next one already contains what it said. Nothing is queued, and nothing old is ever sent.
+patch fails, the next one already contains what it said. Nothing is queued, and nothing old is ever sent.
 
 ### What it holds
 
@@ -232,8 +230,7 @@ An entity carries all of it when it first appears, in a `PUT` or a `PATCH`. Afte
 
 A plugin sends what someone watching the server cares about, not every entity the engine has. Each game page lists its
 choice. When there is still too much, players come first, then objectives, buildings and vehicles, then projectiles,
-then
-creatures.
+then creatures.
 
 ## Answers
 

@@ -5,7 +5,7 @@ Reports what happens on a game server, and what is on the map, to the Nodex agen
 other Source games it reports maps, players and chat.
 
 Requires SourceMod 1.12 and the [REST in Pawn](https://github.com/ErikMinekus/sm-ripext) extension, which the release
-zip bundles.
+zip bundles for Linux.
 
 The plugin speaks the [Nodex game protocol](../protocol/README.md), which describes every field, and needs an agent that
 supports it. Each game has [a page](../protocol/examples/README.md#games) with an example of each message.
@@ -39,7 +39,8 @@ The id of a player is their SteamID64, left out when Steam has not validated the
 join, leave, change team or have an inventory. Silent `/` chat triggers are not reported.
 
 Common infected killed in Left 4 Dead are not reported, because a horde would be hundreds of events. Rounds are not
-counted during a warmup.
+counted during a warmup. The robots of Mann vs. Machine are reported when they kill or are killed, but not when they
+spawn.
 
 In Team Fortress 2, weapons are reported by class and item number, without a name. Only the game's item schema has
 those, and SourceMod can't read it. Wearable items, such as shields and boots, are not in the inventory.
@@ -60,10 +61,11 @@ that is:
   payload cart, and the tank and bomb of Mann vs. Machine;
 - **Counter-Strike:** the planted bomb, hostages, thrown grenades and, in Global Offensive, fire;
 - **Day of Defeat: Source:** flags, grenades and rockets;
-- **Left 4 Dead:** the Witch, common infected, thrown items and the Tank's rocks.
+- **Left 4 Dead:** the Witch, common infected, thrown items, launched grenades, the Spitter's spit and the Tank's rocks.
 
-It sends all of it when the map starts, and then what changed, up to five times a second. Nothing of it
-is queued: when the agent can't be reached, it gets the newest state afterwards.
+It sends all of it when the map starts or the agent has lost it, and then what changed, up to five times a second. At
+most 256 entities are sent, the players first. Nothing of it is queued: when the agent can't be reached, it gets the
+newest state afterwards.
 
 ## Configuration
 
@@ -74,8 +76,8 @@ sm_nodex_token "<server id>.<secret>"
 sm_nodex_url "http://172.18.0.1:3401"
 ```
 
-You don't edit this file. The agent creates a new token on every start, so the server's template must have the agent write
-the file:
+You don't edit this file. The agent creates a new token on every start, so the server's template must have the agent
+write the file:
 
 - declare a `valve-cfg` config file at `<game>/cfg/sourcemod/nodex.cfg`, such as `tf/cfg/sourcemod/nodex.cfg`
 - add the variable `sm_nodex_url`, bound to `plugin-url`
@@ -105,5 +107,5 @@ spcomp -i include nodex.sp
 Run it from `scripting/`. The REST in Pawn includes are vendored in `scripting/include/`. When you upgrade the
 extension, update them along with `RIPEXT_VERSION` in `.github/workflows/sourcemod.yml`.
 
-CI compiles every push. To publish a release with the bundled extension, push a tag `sourcemod-v<version>`, and bump
-`PLUGIN_VERSION` in `nodex.sp` to match.
+CI compiles every pull request and push to `main`. To publish a release with the bundled extension, push a tag
+`sourcemod-v<version>`, and bump `PLUGIN_VERSION` in `nodex.sp` to match.

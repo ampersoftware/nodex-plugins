@@ -19,7 +19,8 @@ per platform:
 |--------------|----------------|------------------------------------------------------------------------------------------------------------------------------|
 | `sourcemod/` | SourceMod 1.12 | Team Fortress 2, Counter-Strike: Source, Counter-Strike: Global Offensive, Day of Defeat: Source, Left 4 Dead, Left 4 Dead 2 |
 
-`protocol/README.md` documents the agent's plugins API. Keep it in step with the agent whenever the contract changes.
+`protocol/README.md` documents the agent's plugins API, and `protocol/examples/` shows it for each game. Keep them in
+step with the agent whenever the contract changes. `protocol/CLAUDE.md` has the decisions behind it.
 
 ## The agent contract
 
@@ -39,7 +40,7 @@ Rules that hold for every plugin:
   `plugin-url` and `plugin-token`, before every start. Use the config route on platforms that can't read environment
   variables.
 - **Status codes:** 204 means the event was taken. 401 and 422 will never succeed, so drop the event. 429, 5xx and no
-  answer can be retried.
+  answer can be retried. 409 answers only a `PATCH` of the world: the agent has none, so send all of it with `PUT`.
 
 ## Repository files
 
@@ -52,6 +53,7 @@ README's banner.
 Add:
 
 - a top-level folder for the plugin, with its own `CLAUDE.md` and `README.md`;
-- a CI workflow that compiles on every push and publishes a release on a tag `<platform>-v<version>`;
+- a CI workflow that compiles on every pull request and push to `main`, and publishes a release on a tag
+  `<platform>-v<version>`;
 - a job in `.github/workflows/run-tests.yml` that runs its tests;
-- a row in the table in the root `README.md`.
+- the platform and its games to the root `README.md` and to the table in this file.
