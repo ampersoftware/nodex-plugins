@@ -13,6 +13,7 @@
  *   nodex/weapons.sp     how games built like Counter-Strike keep weapons
  *   nodex/inventory.sp   what players hold
  *   nodex/world.sp       the live world
+ *   nodex/objectives.sp  control points and captures
  *   nodex/games.sp       picks the adapter of the running game, in nodex/games/
  */
 
@@ -37,6 +38,7 @@
 #include "nodex/weapons.sp"
 #include "nodex/inventory.sp"
 #include "nodex/world.sp"
+#include "nodex/objectives.sp"
 #include "nodex/games/tf.sp"
 #include "nodex/games/cs.sp"
 #include "nodex/games/dod.sp"

@@ -17,9 +17,6 @@
 #define DOD_STATE_PREROUND     3
 #define DOD_STATE_RUNNING      4
 
-// The most control points a map can have.
-#define DOD_MAX_CONTROL_POINTS 8
-
 // By m_iPlayerClass.
 char g_sDodClasses[][] = {
     "rifleman",
@@ -61,7 +58,6 @@ char g_sDodWinReasons[][] = {
 int g_iDodClass;
 // The map on which a warmup is being played.
 int g_iDodWarmupMap = -1;
-int g_iDodObjectiveResource = INVALID_ENT_REFERENCE;
 
 /**
  * Sets up everything only Day of Defeat: Source has.
@@ -195,14 +191,7 @@ public void Nodex_OnDodWarmupEnds(Event event, const char[] name, bool dontBroad
  */
 int Nodex_DodObjectiveResource()
 {
-    int entity = EntRefToEntIndex(g_iDodObjectiveResource);
-    if (entity == INVALID_ENT_REFERENCE)
-    {
-        entity                  = FindEntityByClassname(-1, "dod_objective_resource");
-        g_iDodObjectiveResource = entity == -1 ? INVALID_ENT_REFERENCE : EntIndexToEntRef(entity);
-    }
-
-    return entity;
+    return Nodex_FindObjectiveResource("dod_objective_resource");
 }
 
 /**
@@ -217,7 +206,7 @@ int Nodex_DodPointIndex(int resource, int point)
     GetEntPropVector(point, Prop_Data, "m_vecAbsOrigin", position);
 
     int count = GetEntProp(resource, Prop_Send, "m_iNumControlPoints");
-    for (int i = 0; i < count && i < DOD_MAX_CONTROL_POINTS; i++)
+    for (int i = 0; i < count && i < NODEX_MAX_CONTROL_POINTS; i++)
     {
         GetEntPropVector(resource, Prop_Send, "m_vCPPositions", candidate, i);
         if (GetVectorDistance(position, candidate) < 1.0)
@@ -250,19 +239,7 @@ public void Nodex_OnDodPointCaptured(Event event, const char[] name, bool dontBr
         return;
     }
 
-    JSONObject payload = new JSONObject();
-    Nodex_SetId(payload, "objective", Nodex_EntityKey(point));
-
-    char pointName[128];
-    event.GetString("cpname", pointName, sizeof(pointName));
-    if (pointName[0] != '\0')
-    {
-        payload.SetString("name", pointName);
-    }
-
-    Nodex_SetId(payload, "team", GetClientTeam(cappers[0]));
-    Nodex_SetOwned(payload, "players", Nodex_Cappers(event));
-    Nodex_SendEvent("objective_captured", payload);
+    Nodex_SendPointCaptured(event, point, GetClientTeam(cappers[0]));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -308,27 +285,5 @@ bool Nodex_DodControlPoint(int entity, any[] record)
 {
     int resource = Nodex_DodObjectiveResource();
     int index    = resource == -1 ? -1 : Nodex_DodPointIndex(resource, entity);
-    if (index == -1 || !GetEntProp(resource, Prop_Send, "m_bCPIsVisible", _, index))
-    {
-        return false;
-    }
-
-    char name[128];
-    GetEntPropString(entity, Prop_Data, "m_iszPrintName", name, sizeof(name));
-    if (name[0] != '\0')
-    {
-        record[NodexEntity_Name] = Nodex_Text(name);
-    }
-
-    int owner                         = GetEntProp(resource, Prop_Send, "m_iOwner", _, index);
-    record[NodexEntity_Team]          = owner >= DOD_TEAM_ALLIES ? owner : NODEX_UNSET;
-    record[NodexEntity_ObjectiveType] = Nodex_Text("control_point");
-
-    int capturing                     = GetEntProp(resource, Prop_Send, "m_iCappingTeam", _, index);
-    if (capturing >= DOD_TEAM_ALLIES)
-    {
-        record[NodexEntity_Capturing] = capturing;
-    }
-
-    return true;
+    return Nodex_ReadControlPoint(entity, resource, index, record);
 }

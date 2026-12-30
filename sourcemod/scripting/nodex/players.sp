@@ -302,15 +302,6 @@ bool Nodex_SetPlayer(JSONObject payload, const char[] key, int userId)
 }
 
 /**
- * Adds actor to actors, taking ownership of actor.
- */
-void Nodex_PushActor(JSONArray actors, JSONObject actor)
-{
-    actors.Push(actor);
-    delete actor;
-}
-
-/**
  * The key of entity in events and in the world: its reference, which includes a serial number, because the engine reuses
  * bare indexes. Entities without an index are already given as a reference.
  */
@@ -332,26 +323,6 @@ void Nodex_SetWeapon(JSONObject payload, Event event)
     char weapon[64];
     event.GetString("weapon", weapon, sizeof(weapon));
     Nodex_SetNonEmptyString(payload, "weapon", weapon);
-}
-
-/**
- * Returns the players in the cappers of a capture event, in which each character is a client index.
- */
-JSONArray Nodex_Cappers(Event event)
-{
-    char cappers[MAXPLAYERS + 1];
-    event.GetString("cappers", cappers, sizeof(cappers));
-
-    JSONArray players = new JSONArray();
-    for (int i = 0; cappers[i] != '\0'; i++)
-    {
-        if (Nodex_IsPlayer(cappers[i]))
-        {
-            Nodex_PushActor(players, Nodex_PlayerActor(cappers[i], true));
-        }
-    }
-
-    return players;
 }
 
 /**

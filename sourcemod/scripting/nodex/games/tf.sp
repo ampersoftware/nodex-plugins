@@ -32,9 +32,6 @@
 #define TF_STATE_SUDDEN_DEATH   7
 #define TF_STATE_BETWEEN_ROUNDS 10
 
-// The most control points a map can have.
-#define TF_MAX_CONTROL_POINTS   8
-
 // By the building types of events. The next one is the sapper, which is no building of its own.
 char g_sTfBuildings[][] = {
     "obj_dispenser",
@@ -180,9 +177,6 @@ int  g_iTfClass;
 int  g_iTfGiant;
 int  g_iTfLevel;
 
-// References to entities there is one of, looked up again when they are gone.
-int  g_iTfObjectiveResource = INVALID_ENT_REFERENCE;
-
 // Whether the robots deployed the bomb in this wave.
 bool g_bTfBombDeployed;
 // The tank whose destruction was reported last.
@@ -268,14 +262,7 @@ bool Nodex_TfIsRobot(int client)
  */
 int Nodex_TfObjectiveResource()
 {
-    int entity = EntRefToEntIndex(g_iTfObjectiveResource);
-    if (entity == INVALID_ENT_REFERENCE)
-    {
-        entity                 = FindEntityByClassname(-1, "tf_objective_resource");
-        g_iTfObjectiveResource = entity == -1 ? INVALID_ENT_REFERENCE : EntIndexToEntRef(entity);
-    }
-
-    return entity;
+    return Nodex_FindObjectiveResource("tf_objective_resource");
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -429,31 +416,10 @@ public void Nodex_OnTfPointCaptured(Event event, const char[] name, bool dontBro
             break;
         }
     }
-    if (point == -1)
+    if (point != -1)
     {
-        return;
+        Nodex_SendPointCaptured(event, point, event.GetInt("team"));
     }
-
-    JSONObject payload = new JSONObject();
-    Nodex_SetId(payload, "objective", Nodex_EntityKey(point));
-
-    char pointName[128];
-    event.GetString("cpname", pointName, sizeof(pointName));
-    if (pointName[0] != '\0')
-    {
-        payload.SetString("name", pointName);
-    }
-
-    Nodex_SetId(payload, "team", event.GetInt("team"));
-
-    JSONArray players = Nodex_Cappers(event);
-    if (players.Length > 0)
-    {
-        payload.Set("players", players);
-    }
-    delete players;
-
-    Nodex_SendEvent("objective_captured", payload);
 }
 
 public void Nodex_OnTfFlagEvent(Event event, const char[] name, bool dontBroadcast)
@@ -465,10 +431,11 @@ public void Nodex_OnTfFlagEvent(Event event, const char[] name, bool dontBroadca
         return;
     }
 
-    JSONObject payload = new JSONObject();
     if (Nodex_TfIsMvm())
     {
         g_bTfBombDeployed = true;
+
+        JSONObject payload = new JSONObject();
         Nodex_SetOwned(payload, "player", Nodex_PlayerActor(client, true));
         Nodex_SendEvent("tf:mvm_bomb_deployed", payload);
         return;
@@ -485,17 +452,12 @@ public void Nodex_OnTfFlagEvent(Event event, const char[] name, bool dontBroadca
     }
     if (flag == -1)
     {
-        delete payload;
         return;
     }
 
-    Nodex_SetId(payload, "objective", Nodex_EntityKey(flag));
-    Nodex_SetId(payload, "team", GetClientTeam(client));
-
     JSONArray players = new JSONArray();
-    Nodex_PushActor(players, Nodex_PlayerActor(client, true));
-    Nodex_SetOwned(payload, "players", players);
-    Nodex_SendEvent("objective_captured", payload);
+    Nodex_PushOwned(players, Nodex_PlayerActor(client, true));
+    Nodex_SendObjectiveCaptured(flag, "", GetClientTeam(client), players);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -800,7 +762,7 @@ bool Nodex_TfControlPoint(int entity, any[] record)
 {
     int resource = Nodex_TfObjectiveResource();
     int index    = GetEntProp(entity, Prop_Data, "m_iPointIndex");
-    if (resource == -1 || index < 0 || index >= TF_MAX_CONTROL_POINTS || !GetEntProp(resource, Prop_Send, "m_bCPIsVisible", _, index))
+    if (!Nodex_ReadControlPoint(entity, resource, index, record))
     {
         return false;
     }
@@ -811,25 +773,12 @@ bool Nodex_TfControlPoint(int entity, any[] record)
         return false;
     }
 
-    char name[128];
-    GetEntPropString(entity, Prop_Data, "m_iszPrintName", name, sizeof(name));
-    if (name[0] != '\0')
-    {
-        record[NodexEntity_Name] = Nodex_Text(name);
-    }
-
-    int owner                         = GetEntProp(resource, Prop_Send, "m_iOwner", _, index);
-    record[NodexEntity_Team]          = owner >= TF_TEAM_RED ? owner : NODEX_UNSET;
-    record[NodexEntity_ObjectiveType] = Nodex_Text("control_point");
-    record[NodexEntity_Locked]        = GetEntProp(resource, Prop_Send, "m_bCPLocked", _, index) != 0;
-    record[NodexEntity_Progress]      = 0.0;
-
-    int capturing                     = GetEntProp(resource, Prop_Send, "m_iCappingTeam", _, index);
-    if (capturing >= TF_TEAM_RED)
+    record[NodexEntity_Locked]   = GetEntProp(resource, Prop_Send, "m_bCPLocked", _, index) != 0;
+    record[NodexEntity_Progress] = 0.0;
+    if (record[NodexEntity_Capturing] != NODEX_UNSET)
     {
         // The game counts down the part that is left. The networked copy of it is only updated now and then.
-        record[NodexEntity_Capturing] = capturing;
-        record[NodexEntity_Progress]  = Nodex_Progress(1.0 - GetEntPropFloat(resource, Prop_Data, "m_flCapPercentages", index));
+        record[NodexEntity_Progress] = Nodex_Progress(1.0 - GetEntPropFloat(resource, Prop_Data, "m_flCapPercentages", index));
     }
 
     return true;

@@ -75,22 +75,23 @@ talks to the agent calls `Nodex_DebugRequest` and `Nodex_DebugResponse`. The tok
 The plugin speaks the format in `protocol/README.md`. `scripting/nodex.sp` only wires the parts together; each is a file
 `#include`d into it, not a separate plugin:
 
-| File                 | What it does                                                                       |
-|----------------------|------------------------------------------------------------------------------------|
-| `nodex/json.sp`      | Helpers that build JSON and leave out what is empty                                |
-| `nodex/client.sp`    | The outbox: sends events in order, with retries                                    |
-| `nodex/events.sp`    | The envelope (`id`, `occurred_at`, `context`), `produces` and `reporter_started`   |
-| `nodex/rounds.sp`    | Numbers a map's rounds                                                             |
-| `nodex/players.sp`   | Joins, leaves, teams, spawns, and the actor objects that describe anyone           |
-| `nodex/chat.sp`      | Chat, and SourceMod's chat commands and shortcuts                                  |
-| `nodex/weapons.sp`   | Weapons in Counter-Strike and Day of Defeat, where a slot can hold several         |
-| `nodex/inventory.sp` | Compares what players hold, and reports it when it changed                         |
-| `nodex/world.sp`     | The live world: reads it, compares it and sends the difference                     |
-| `nodex/games.sp`     | The interface of a game's adapter, and which one runs                              |
-| `nodex/games/tf.sp`  | Everything only Team Fortress 2 has                                                |
-| `nodex/games/cs.sp`  | Both Counter-Strike games                                                          |
-| `nodex/games/dod.sp` | Day of Defeat: Source                                                              |
-| `nodex/games/l4d.sp` | Both Left 4 Dead games                                                             |
+| File                  | What it does                                                                     |
+|-----------------------|----------------------------------------------------------------------------------|
+| `nodex/json.sp`       | Helpers that build JSON and leave out what is empty                              |
+| `nodex/client.sp`     | The outbox: sends events in order, with retries                                  |
+| `nodex/events.sp`     | The envelope (`id`, `occurred_at`, `context`), `produces` and `reporter_started` |
+| `nodex/rounds.sp`     | Numbers a map's rounds                                                           |
+| `nodex/players.sp`    | Joins, leaves, teams, spawns, and the actor objects that describe anyone         |
+| `nodex/chat.sp`       | Chat, and SourceMod's chat commands and shortcuts                                |
+| `nodex/weapons.sp`    | Weapons in Counter-Strike and Day of Defeat, where a slot can hold several       |
+| `nodex/inventory.sp`  | Compares what players hold, and reports it when it changed                       |
+| `nodex/world.sp`      | The live world: reads it, compares it and sends the difference                   |
+| `nodex/objectives.sp` | Control points and captures in Team Fortress 2 and Day of Defeat                 |
+| `nodex/games.sp`      | The interface of a game's adapter, and which one runs                            |
+| `nodex/games/tf.sp`   | Everything only Team Fortress 2 has                                              |
+| `nodex/games/cs.sp`   | Both Counter-Strike games                                                        |
+| `nodex/games/dod.sp`  | Day of Defeat: Source                                                            |
+| `nodex/games/l4d.sp`  | Both Left 4 Dead games                                                           |
 
 A game without an adapter reports what every Source game has: maps, players and chat. It has no rounds, kills,
 inventories or world.
