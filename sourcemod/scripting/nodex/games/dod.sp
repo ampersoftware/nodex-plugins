@@ -144,11 +144,7 @@ public void Nodex_OnDodPlayerDeath(Event event, const char[] name, bool dontBroa
         return;
     }
 
-    JSONObject payload = new JSONObject();
-    Nodex_SetPlayer(payload, "attacker", event.GetInt("attacker"));
-    Nodex_SetOwned(payload, "victim", Nodex_PlayerActor(victim, true));
-    Nodex_SetWeapon(payload, event);
-    Nodex_SendEvent("kill", payload);
+    Nodex_SendEvent("kill", Nodex_KillPayload(event, victim));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

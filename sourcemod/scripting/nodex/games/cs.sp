@@ -141,21 +141,9 @@ public void Nodex_OnCsPlayerDeath(Event event, const char[] name, bool dontBroad
         return;
     }
 
-    JSONObject payload = new JSONObject();
-    Nodex_SetPlayer(payload, "attacker", event.GetInt("attacker"));
-    Nodex_SetOwned(payload, "victim", Nodex_PlayerActor(victim, true));
+    JSONObject payload = Nodex_KillPayload(event, victim);
 
-    // Only Global Offensive has assists and penetration. What an event doesn't have reads as 0.
-    int assister = event.GetInt("assister") > 0 ? GetClientOfUserId(event.GetInt("assister")) : 0;
-    if (Nodex_IsPlayer(assister))
-    {
-        JSONArray assisters = new JSONArray();
-        Nodex_PushActor(assisters, Nodex_PlayerActor(assister, true));
-        Nodex_SetOwned(payload, "assisters", assisters);
-    }
-
-    Nodex_SetWeapon(payload, event);
-
+    // Only Global Offensive has penetration. What an event doesn't have reads as 0.
     JSONObject attributes = new JSONObject();
     if (event.GetBool("headshot"))
     {

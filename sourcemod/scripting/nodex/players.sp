@@ -353,3 +353,26 @@ JSONArray Nodex_Cappers(Event event)
 
     return players;
 }
+
+/**
+ * Returns the payload of a kill from the player_death event in which victim died: the attacker, the victim, the assister
+ * in games that have one, and the weapon.
+ */
+JSONObject Nodex_KillPayload(Event event, int victim)
+{
+    JSONObject payload = new JSONObject();
+    Nodex_SetPlayer(payload, "attacker", event.GetInt("attacker"));
+    Nodex_SetOwned(payload, "victim", Nodex_PlayerActor(victim, true));
+
+    // What an event doesn't have reads as 0.
+    int assister = Nodex_PlayerOfUserId(event.GetInt("assister"));
+    if (assister != 0)
+    {
+        JSONArray assisters = new JSONArray();
+        Nodex_PushOwned(assisters, Nodex_PlayerActor(assister, true));
+        Nodex_SetOwned(payload, "assisters", assisters);
+    }
+
+    Nodex_SetWeapon(payload, event);
+    return payload;
+}

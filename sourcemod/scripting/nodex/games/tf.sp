@@ -323,19 +323,7 @@ public void Nodex_OnTfPlayerDeath(Event event, const char[] name, bool dontBroad
         return;
     }
 
-    JSONObject payload = new JSONObject();
-    Nodex_SetPlayer(payload, "attacker", event.GetInt("attacker"));
-    Nodex_SetOwned(payload, "victim", Nodex_PlayerActor(victim, true));
-
-    int assister = event.GetInt("assister") > 0 ? GetClientOfUserId(event.GetInt("assister")) : 0;
-    if (Nodex_IsPlayer(assister))
-    {
-        JSONArray assisters = new JSONArray();
-        Nodex_PushActor(assisters, Nodex_PlayerActor(assister, true));
-        Nodex_SetOwned(payload, "assisters", assisters);
-    }
-
-    Nodex_SetWeapon(payload, event);
+    JSONObject payload = Nodex_KillPayload(event, victim);
 
     JSONObject attributes = new JSONObject();
     switch (event.GetInt("crit_type"))
