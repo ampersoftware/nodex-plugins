@@ -15,21 +15,24 @@ Each top-level folder is one plugin platform, with its own `CLAUDE.md`, `README.
 (`.github/workflows/<platform>.yml`). Tests for every platform run in `.github/workflows/run-tests.yml`, as one job
 per platform:
 
-| Folder | Platform | Games |
-|---|---|---|
-| `sourcemod/` | SourceMod 1.12 | Team Fortress 2 |
+| Folder       | Platform       | Games                                                                                                                        |
+|--------------|----------------|------------------------------------------------------------------------------------------------------------------------------|
+| `sourcemod/` | SourceMod 1.12 | Team Fortress 2, Counter-Strike: Source, Counter-Strike: Global Offensive, Day of Defeat: Source, Left 4 Dead, Left 4 Dead 2 |
 
-The root `README.md` documents the agent's plugins API. Keep it in step with the agent whenever the contract changes.
+`protocol/README.md` documents the agent's plugins API, and `protocol/examples/` shows it for each game. Keep them in
+step with the agent whenever the contract changes. `protocol/CLAUDE.md` has the decisions behind it.
 
 ## The agent contract
 
-Every plugin speaks the same API: `POST <url>/v1/events` with `Authorization: Bearer <token>` and a body of
-`{"type": ..., "payload": {...}}`. The root `README.md` documents the payloads, limits and status codes.
+Every plugin speaks the same API, the Nodex game protocol: events to `POST <url>/v1/events` and the live world to
+`<url>/v1/world`, with `Authorization: Bearer <token>`. `protocol/README.md` documents the payloads, limits and status
+codes. An agent that does not support the protocol yet answers with 422 or 404.
 
 Rules that hold for every plugin:
-- **Event types:** the agent only accepts `player_joined`, `player_left` and `chat_message`. Any other type is a 422,
-  so a new event needs a handler in the agent first.
-- **Payload fields:** the agent ignores unknown payload fields, so extra fields are safe.
+
+- **Event types:** the agent validates the payload of every type the protocol lists and answers 422 for a plain type it
+  doesn't know, so a new shared type or field needs a change to the agent first. Types only one game has start with its
+  short name, such as `tf:uber_deployed`. The agent takes those without checking the payload.
 - **Token:** the agent issues a new plugin token (`<server id>.<secret>`) on every server start and revokes it when the
   server goes offline. A plugin must never cache it across restarts.
 - **URL and token delivery:** the agent passes both to the server as the environment variables `NODEX_PLUGIN_URL` and
@@ -37,7 +40,7 @@ Rules that hold for every plugin:
   `plugin-url` and `plugin-token`, before every start. Use the config route on platforms that can't read environment
   variables.
 - **Status codes:** 204 means the event was taken. 401 and 422 will never succeed, so drop the event. 429, 5xx and no
-  answer can be retried.
+  answer can be retried. 409 answers only a `PATCH` of the world: the agent has none, so send all of it with `PUT`.
 
 ## Repository files
 
@@ -48,7 +51,9 @@ README's banner.
 ## Adding a platform
 
 Add:
+
 - a top-level folder for the plugin, with its own `CLAUDE.md` and `README.md`;
-- a CI workflow that compiles on every push and publishes a release on a tag `<platform>-v<version>`;
+- a CI workflow that compiles on every pull request and push to `main`, and publishes a release on a tag
+  `<platform>-v<version>`;
 - a job in `.github/workflows/run-tests.yml` that runs its tests;
-- a row in the table in the root `README.md`.
+- the platform and its games to the root `README.md` and to the table in this file.
