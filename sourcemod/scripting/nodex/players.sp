@@ -111,8 +111,8 @@ public void Nodex_OnPlayerTeam(Event event, const char[] name, bool dontBroadcas
 
 public void Nodex_OnPlayerSpawn(Event event, const char[] name, bool dontBroadcast)
 {
-    int client = GetClientOfUserId(event.GetInt("userid"));
-    if (!Nodex_IsPlayer(client))
+    int client = Nodex_PlayerOfUserId(event.GetInt("userid"));
+    if (client == 0)
     {
         return;
     }
@@ -145,6 +145,15 @@ public void Nodex_OnPlayerSpawn(Event event, const char[] name, bool dontBroadca
 bool Nodex_IsPlayer(int client)
 {
     return client >= 1 && client <= MaxClients && IsClientInGame(client) && !IsClientSourceTV(client) && !IsClientReplay(client);
+}
+
+/**
+ * Returns the player or bot of userId, or 0 when there is none. Events have 0 or -1 for nobody.
+ */
+int Nodex_PlayerOfUserId(int userId)
+{
+    int client = userId > 0 ? GetClientOfUserId(userId) : 0;
+    return Nodex_IsPlayer(client) ? client : 0;
 }
 
 /**
@@ -278,12 +287,12 @@ JSONObject Nodex_EntityActor(int entity)
 }
 
 /**
- * Adds the player of userid to payload under key. Does nothing when there is none, since what is unknown is left out.
+ * Adds the player of userId to payload under key. Returns false, and adds nothing, when there is none.
  */
 bool Nodex_SetPlayer(JSONObject payload, const char[] key, int userId)
 {
-    int client = userId > 0 ? GetClientOfUserId(userId) : 0;
-    if (!Nodex_IsPlayer(client))
+    int client = Nodex_PlayerOfUserId(userId);
+    if (client == 0)
     {
         return false;
     }

@@ -141,8 +141,8 @@ bool Nodex_DodItems(int client, JSONArray items)
 
 public void Nodex_OnDodPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
-    int victim = GetClientOfUserId(event.GetInt("userid"));
-    if (!Nodex_IsPlayer(victim))
+    int victim = Nodex_PlayerOfUserId(event.GetInt("userid"));
+    if (victim == 0)
     {
         return;
     }

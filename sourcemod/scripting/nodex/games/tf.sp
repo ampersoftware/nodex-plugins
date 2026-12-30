@@ -328,8 +328,8 @@ bool Nodex_TfItems(int client, JSONArray items)
 
 public void Nodex_OnTfPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
-    int victim = GetClientOfUserId(event.GetInt("userid"));
-    if (!Nodex_IsPlayer(victim) || event.GetInt("death_flags") & TF_DEATH_FEIGNED)
+    int victim = Nodex_PlayerOfUserId(event.GetInt("userid"));
+    if (victim == 0 || event.GetInt("death_flags") & TF_DEATH_FEIGNED)
     {
         return;
     }

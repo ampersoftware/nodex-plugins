@@ -143,8 +143,8 @@ bool Nodex_CsItems(int client, JSONArray items)
 
 public void Nodex_OnCsPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
-    int victim = GetClientOfUserId(event.GetInt("userid"));
-    if (!Nodex_IsPlayer(victim))
+    int victim = Nodex_PlayerOfUserId(event.GetInt("userid"));
+    if (victim == 0)
     {
         return;
     }
@@ -219,16 +219,18 @@ public void Nodex_OnCsRoundEnd(Event event, const char[] name, bool dontBroadcas
 // The bomb
 public void Nodex_OnCsBombPlanted(Event event, const char[] name, bool dontBroadcast)
 {
-    JSONObject payload = new JSONObject();
-    if (!Nodex_SetPlayer(payload, "player", event.GetInt("userid")))
+    int client = Nodex_PlayerOfUserId(event.GetInt("userid"));
+    if (client == 0)
     {
-        delete payload;
         return;
     }
 
+    JSONObject payload = new JSONObject();
+    Nodex_SetOwned(payload, "player", Nodex_PlayerActor(client, true));
+
     // The site in the event is an entity, which has no letter. Whoever planted the bomb stands on it.
     float position[3];
-    GetClientAbsOrigin(GetClientOfUserId(event.GetInt("userid")), position);
+    GetClientAbsOrigin(client, position);
     Nodex_CsSiteAt(position, g_sCsSite, sizeof(g_sCsSite));
 
     Nodex_CsSendBomb("bomb_planted", payload);
@@ -236,16 +238,17 @@ public void Nodex_OnCsBombPlanted(Event event, const char[] name, bool dontBroad
 
 public void Nodex_OnCsBombDefused(Event event, const char[] name, bool dontBroadcast)
 {
-    int        userId  = event.GetInt("userid");
-    JSONObject payload = new JSONObject();
-    if (!Nodex_SetPlayer(payload, "player", userId))
+    int client = Nodex_PlayerOfUserId(event.GetInt("userid"));
+    if (client == 0)
     {
-        delete payload;
         return;
     }
 
+    JSONObject payload = new JSONObject();
+    Nodex_SetOwned(payload, "player", Nodex_PlayerActor(client, true));
+
     JSONObject attributes = new JSONObject();
-    attributes.SetBool("kit", GetEntProp(GetClientOfUserId(userId), Prop_Send, "m_bHasDefuser") != 0);
+    attributes.SetBool("kit", GetEntProp(client, Prop_Send, "m_bHasDefuser") != 0);
     Nodex_SetOwned(payload, "attributes", attributes);
 
     Nodex_CsSendBomb("bomb_defused", payload);

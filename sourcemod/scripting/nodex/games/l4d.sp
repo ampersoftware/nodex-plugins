@@ -265,16 +265,16 @@ JSONObject Nodex_L4dCreatureActor(int entity)
 
 public void Nodex_OnL4dPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
-    int victim   = event.GetInt("userid") > 0 ? GetClientOfUserId(event.GetInt("userid")) : 0;
-    int attacker = event.GetInt("attacker") > 0 ? GetClientOfUserId(event.GetInt("attacker")) : 0;
+    int victim   = Nodex_PlayerOfUserId(event.GetInt("userid"));
+    int attacker = Nodex_PlayerOfUserId(event.GetInt("attacker"));
     int entity   = event.GetInt("entityid");
 
     JSONObject actor;
-    if (Nodex_IsPlayer(victim))
+    if (victim != 0)
     {
         actor = Nodex_PlayerActor(victim, true);
     }
-    else if (Nodex_IsPlayer(attacker) && Nodex_L4dIsCreature(entity))
+    else if (attacker != 0 && Nodex_L4dIsCreature(entity))
     {
         // The game sends the event for every common infected too, which are far too many to report.
         char classname[64];
@@ -304,7 +304,7 @@ public void Nodex_OnL4dPlayerDeath(Event event, const char[] name, bool dontBroa
     // The game reports every melee weapon as "melee".
     char weapon[64];
     event.GetString("weapon", weapon, sizeof(weapon));
-    int held = StrEqual(weapon, "melee") && Nodex_IsPlayer(attacker) ? GetPlayerWeaponSlot(attacker, 1) : -1;
+    int held = StrEqual(weapon, "melee") && attacker != 0 ? GetPlayerWeaponSlot(attacker, 1) : -1;
     if (held != -1)
     {
         Nodex_L4dSetMelee(attributes, held);
@@ -317,8 +317,8 @@ public void Nodex_OnL4dPlayerDeath(Event event, const char[] name, bool dontBroa
 public void Nodex_OnL4dIncapacitated(Event event, const char[] name, bool dontBroadcast)
 {
     // A dying Tank sends the event too.
-    int client = GetClientOfUserId(event.GetInt("userid"));
-    if (!Nodex_IsPlayer(client) || GetClientTeam(client) == L4D_TEAM_INFECTED)
+    int client = Nodex_PlayerOfUserId(event.GetInt("userid"));
+    if (client == 0 || GetClientTeam(client) == L4D_TEAM_INFECTED)
     {
         return;
     }
