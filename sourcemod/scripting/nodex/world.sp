@@ -672,7 +672,7 @@ public Action Nodex_OnWorldTimer(Handle timer)
         g_bWorldFull = true;
     }
 
-    JSONObject body = g_bWorldFull ? Nodex_FullWorld() : Nodex_WorldPatch();
+    JSONObject body = Nodex_WorldBody(g_bWorldFull);
     if (body.Size > 0)
     {
         g_bWorldSending  = true;
@@ -695,81 +695,56 @@ public Action Nodex_OnWorldTimer(Handle timer)
     return Plugin_Continue;
 }
 
-JSONObject Nodex_FullWorld()
+/**
+ * Returns all of the world, or what changed since the one the agent accepted, which is empty when nothing did.
+ */
+JSONObject Nodex_WorldBody(bool full)
 {
     JSONObject body = new JSONObject();
-    body.SetString("map", g_sMap);
-    if (g_sWorldMode[0] != '\0')
+    if (full)
     {
-        body.SetString("mode", g_sWorldMode);
+        body.SetString("map", g_sMap);
+        Nodex_SetNonEmptyString(body, "mode", g_sWorldMode);
     }
 
-    if (g_Sent.teams.Length > 0)
+    Nodex_SetNonEmptyObject(body, "teams", Nodex_Difference(g_hTeamFields, full ? null : g_Accepted.teams, g_Sent.teams));
+    Nodex_SetNonEmptyObject(body, "round", Nodex_RoundDifference(full ? null : g_Accepted.round, g_Sent.round));
+
+    JSONObject entities = Nodex_Difference(g_hEntityFields, full ? null : g_Accepted.entities, g_Sent.entities);
+    if (full)
     {
-        Nodex_SetOwned(body, "teams", Nodex_Difference(g_hTeamFields, null, g_Sent.teams));
+        // Required, also when there are none.
+        Nodex_SetOwned(body, "entities", entities);
+    }
+    else
+    {
+        Nodex_SetNonEmptyObject(body, "entities", entities);
     }
 
-    JSONObject round = Nodex_RoundDifference(false);
-    if (round.Size > 0)
-    {
-        body.Set("round", round);
-    }
-    delete round;
-
-    // Required, also when there are none.
-    Nodex_SetOwned(body, "entities", Nodex_Difference(g_hEntityFields, null, g_Sent.entities));
     return body;
 }
 
 /**
- * Returns what changed since the world the agent accepted, empty when nothing did.
+ * Returns the fields of the round in now that differ from before. before is null to return all of them.
  */
-JSONObject Nodex_WorldPatch()
+JSONObject Nodex_RoundDifference(ArrayList before, ArrayList now)
 {
-    JSONObject body  = new JSONObject();
-
-    JSONObject teams = Nodex_Difference(g_hTeamFields, g_Accepted.teams, g_Sent.teams);
-    if (teams.Size > 0)
+    JSONObject changes = new JSONObject();
+    if (now.Length == 0)
     {
-        body.Set("teams", teams);
-    }
-    delete teams;
-
-    JSONObject round = Nodex_RoundDifference(true);
-    if (round.Size > 0)
-    {
-        body.Set("round", round);
-    }
-    delete round;
-
-    JSONObject entities = Nodex_Difference(g_hEntityFields, g_Accepted.entities, g_Sent.entities);
-    if (entities.Size > 0)
-    {
-        body.Set("entities", entities);
-    }
-    delete entities;
-
-    return body;
-}
-
-JSONObject Nodex_RoundDifference(bool patch)
-{
-    JSONObject round = new JSONObject();
-    if (g_Sent.round.Length == 0)
-    {
-        return round;
+        return changes;
     }
 
-    any now[NODEX_MAX_CELLS];
-    any before[NODEX_MAX_CELLS] = { NODEX_UNSET, ... };
-    g_Sent.round.GetArray(0, now);
-    if (patch && g_Accepted.round.Length > 0)
+    any newer[NODEX_MAX_CELLS];
+    any older[NODEX_MAX_CELLS] = { NODEX_UNSET, ... };
+    now.GetArray(0, newer);
+    if (before != null && before.Length > 0)
     {
-        g_Accepted.round.GetArray(0, before);
+        before.GetArray(0, older);
     }
 
-    Nodex_WriteRecord(round, g_hRoundFields, before, now);
-    return round;
+    Nodex_WriteRecord(changes, g_hRoundFields, older, newer);
+    return changes;
 }
 
 /**
