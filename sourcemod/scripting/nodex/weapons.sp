@@ -51,7 +51,7 @@ void Nodex_AddWeapons(int client, JSONArray items, const char[][] grenades, int 
     Nodex_AddGun(client, items, "secondary", secondary);
     if (melee != -1)
     {
-        Nodex_AddItem(items, "melee", melee);
+        Nodex_AddWeapon(items, "melee", melee);
     }
 
     // The game gives only the first weapon of a slot, and grenades share one.
@@ -73,7 +73,7 @@ void Nodex_AddWeapons(int client, JSONArray items, const char[][] grenades, int 
             grenade = StrEqual(name, grenades[j]);
         }
 
-        Nodex_AddItem(items, grenade ? "grenade" : "equipment", weapon, grenade ? Nodex_Ammunition(client, weapon) : 0);
+        Nodex_AddWeapon(items, grenade ? "grenade" : "equipment", weapon, grenade ? Nodex_Ammunition(client, weapon) : 0);
     }
 }
 
@@ -86,32 +86,18 @@ void Nodex_AddGun(int client, JSONArray items, const char[] slot, int weapon)
 
     JSONObject attributes = new JSONObject();
     Nodex_SetAmmunition(attributes, client, weapon);
-    Nodex_AddItem(items, slot, weapon, _, attributes);
+    Nodex_AddWeapon(items, slot, weapon, _, attributes);
 }
 
 /**
  * Adds weapon to items. count is left out when it is 0. attributes is optional, and owned by this function.
  */
-void Nodex_AddItem(JSONArray items, const char[] slot, int weapon, int count = 0, JSONObject attributes = null)
+void Nodex_AddWeapon(JSONArray items, const char[] slot, int weapon, int count = 0, JSONObject attributes = null)
 {
     char name[64];
     Nodex_WeaponName(weapon, name, sizeof(name));
 
-    JSONObject item = new JSONObject();
-    item.SetString("slot", slot);
-    item.SetString("class", name);
-    if (count > 0)
-    {
-        item.SetInt("count", count);
-    }
-    if (attributes != null && attributes.Size > 0)
-    {
-        item.Set("attributes", attributes);
-    }
-    delete attributes;
-
-    items.Push(item);
-    delete item;
+    Nodex_AddItem(items, slot, name, count, attributes);
 }
 
 /**

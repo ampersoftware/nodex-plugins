@@ -185,10 +185,6 @@ bool Nodex_L4dItems(int client, JSONArray items)
         char classname[64];
         GetEntityClassname(weapon, classname, sizeof(classname));
 
-        JSONObject item = new JSONObject();
-        item.SetString("slot", g_sL4dSlots[slot]);
-        item.SetString("class", classname);
-
         JSONObject attributes = new JSONObject();
         // Pistols never run out.
         if (slot == 0)
@@ -196,14 +192,7 @@ bool Nodex_L4dItems(int client, JSONArray items)
             Nodex_SetAmmunition(attributes, client, weapon);
         }
         Nodex_L4dSetMelee(attributes, weapon);
-        if (attributes.Size > 0)
-        {
-            item.Set("attributes", attributes);
-        }
-        delete attributes;
-
-        items.Push(item);
-        delete item;
+        Nodex_AddItem(items, g_sL4dSlots[slot], classname, _, attributes);
     }
 
     return true;

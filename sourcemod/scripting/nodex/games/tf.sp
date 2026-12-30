@@ -310,17 +310,10 @@ bool Nodex_TfItems(int client, JSONArray items)
         char classname[64];
         GetEntityClassname(weapon, classname, sizeof(classname));
 
-        JSONObject item = new JSONObject();
-        item.SetString("slot", g_sTfSlots[slot]);
-        item.SetString("class", classname);
-
         // Many items share a class. Only the game's item schema has their names, which SourceMod can't read.
         JSONObject attributes = new JSONObject();
         attributes.SetInt("item", GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex"));
-        Nodex_SetOwned(item, "attributes", attributes);
-
-        items.Push(item);
-        delete item;
+        Nodex_AddItem(items, g_sTfSlots[slot], classname, _, attributes);
     }
 
     return true;

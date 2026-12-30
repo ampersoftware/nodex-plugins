@@ -90,6 +90,23 @@ void Nodex_CheckInventory(int client)
 }
 
 /**
+ * Adds an item to items, for the game's adapter. count is left out when it is 0. attributes is optional, and owned by this
+ * function.
+ */
+void Nodex_AddItem(JSONArray items, const char[] slot, const char[] class, int count = 0, JSONObject attributes = null)
+{
+    JSONObject item = new JSONObject();
+    item.SetString("slot", slot);
+    item.SetString("class", class);
+    if (count > 0)
+    {
+        item.SetInt("count", count);
+    }
+    Nodex_SetNonEmptyObject(item, "attributes", attributes);
+    Nodex_PushOwned(items, item);
+}
+
+/**
  * Removes the ammunition from the items in inventory, since shooting and reloading don't change what a player holds.
  */
 void Nodex_RemoveAmmunition(char[] inventory, int maxlen)
