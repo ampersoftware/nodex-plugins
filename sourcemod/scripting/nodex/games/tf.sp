@@ -197,6 +197,7 @@ void Nodex_TfStart()
     g_Game.spawned = Nodex_TfSpawned;
     g_Game.items   = Nodex_TfItems;
     g_Game.world   = Nodex_TfWorld;
+    g_Game.score   = Nodex_EngineTeamScore;
     g_Game.player  = Nodex_TfPlayer;
 
     Nodex_RoundsStart();
@@ -550,17 +551,8 @@ public void Nodex_OnTfRoundWin(Event event, const char[] name, bool dontBroadcas
         strcopy(reason, sizeof(reason), g_sTfWinReasons[number]);
     }
 
-    // The game added the point before it sent the event.
-    JSONObject scores = new JSONObject();
-    for (int team = TF_TEAM_RED; team <= TF_TEAM_BLU; team++)
-    {
-        char id[4];
-        IntToString(team, id, sizeof(id));
-        scores.SetInt(id, GetTeamScore(team));
-    }
-
-    // Nobody wins a stalemate.
-    Nodex_EndRound(winner >= TF_TEAM_RED ? winner : 0, reason, scores);
+    // Nobody wins a stalemate. The game added the point before it sent the event.
+    Nodex_EndRound(winner >= TF_TEAM_RED ? winner : 0, reason, Nodex_RoundScores());
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

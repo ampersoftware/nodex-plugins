@@ -224,22 +224,39 @@ void Nodex_FinishRound()
         return;
     }
 
-    JSONObject scores;
-    if (g_Game.score != INVALID_FUNCTION)
-    {
-        scores = new JSONObject();
-        for (int team = NODEX_TEAM_FIRST; team <= NODEX_TEAM_LAST; team++)
-        {
-            int score;
-            Call_StartFunction(null, g_Game.score);
-            Call_PushCell(team);
-            Call_Finish(score);
+    Nodex_EndRound(g_iRoundWinner, g_sRoundReason, Nodex_RoundScores());
+}
 
-            char id[4];
-            IntToString(team, id, sizeof(id));
-            scores.SetInt(id, score);
-        }
+/**
+ * Returns the score of both teams by team id, or null in a game that keeps none.
+ */
+JSONObject Nodex_RoundScores()
+{
+    if (g_Game.score == INVALID_FUNCTION)
+    {
+        return null;
     }
 
-    Nodex_EndRound(g_iRoundWinner, g_sRoundReason, scores);
+    JSONObject scores = new JSONObject();
+    for (int team = NODEX_TEAM_FIRST; team <= NODEX_TEAM_LAST; team++)
+    {
+        int score;
+        Call_StartFunction(null, g_Game.score);
+        Call_PushCell(team);
+        Call_Finish(score);
+
+        char id[4];
+        IntToString(team, id, sizeof(id));
+        scores.SetInt(id, score);
+    }
+
+    return scores;
+}
+
+/**
+ * The score of a game that keeps it as the engine's score of the team, for g_Game.score.
+ */
+int Nodex_EngineTeamScore(int team)
+{
+    return GetTeamScore(team);
 }

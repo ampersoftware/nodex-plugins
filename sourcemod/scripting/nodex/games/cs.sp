@@ -68,7 +68,7 @@ void Nodex_CsStart()
     g_Game.spawned = Nodex_CsSpawned;
     g_Game.items   = Nodex_CsItems;
     g_Game.world   = Nodex_CsWorld;
-    g_Game.score   = Nodex_CsScore;
+    g_Game.score   = Nodex_EngineTeamScore;
     g_Game.player  = Nodex_CsPlayer;
     if (g_bCsGo)
     {
@@ -117,11 +117,6 @@ void Nodex_CsMode(char[] mode, int maxlen)
 bool Nodex_CsIsWarmup()
 {
     return g_bCsGo && GameRules_GetProp("m_bWarmupPeriod") != 0;
-}
-
-int Nodex_CsScore(int team)
-{
-    return GetTeamScore(team);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
