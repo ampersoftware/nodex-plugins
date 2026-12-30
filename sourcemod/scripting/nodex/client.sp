@@ -52,7 +52,7 @@ StringMap g_hRefusals;
 /**
  * Creates the client's cvars and queue. Call from OnPluginStart.
  */
-void      Nodex_ClientStart()
+void Nodex_ClientStart()
 {
     g_cvUrl     = CreateConVar("sm_nodex_url", "", "Address of the Nodex agent's plugins API. Written by the agent.", FCVAR_PROTECTED | FCVAR_DONTRECORD);
     g_cvToken   = CreateConVar("sm_nodex_token", "", "This server's token for the Nodex agent. Written by the agent.", FCVAR_PROTECTED | FCVAR_DONTRECORD);

@@ -20,7 +20,7 @@ char  g_sInventory[MAXPLAYERS + 1][4096];
 int   g_iInventoryUserId[MAXPLAYERS + 1];
 float g_flInventoryTime[MAXPLAYERS + 1];
 
-void  Nodex_InventoryStart()
+void Nodex_InventoryStart()
 {
     if (g_Game.items == INVALID_FUNCTION)
     {

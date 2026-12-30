@@ -26,7 +26,7 @@ ArrayList g_hProduces;
 /**
  * Starts a new run. Call from OnPluginStart, before anything calls Nodex_Produce.
  */
-void      Nodex_EventsStart()
+void Nodex_EventsStart()
 {
     FormatEx(g_sRun, sizeof(g_sRun), "%08x%08x", GetURandomInt(), GetURandomInt());
     g_iSequence = 0;

@@ -32,7 +32,10 @@ char   g_sRoundReason[64];
 
 ConVar g_cvSavedRound;
 
-void   Nodex_RoundsStart()
+/**
+ * Declares that the game has rounds. Call from the start of its adapter.
+ */
+void Nodex_RoundsStart()
 {
     g_cvSavedRound = CreateConVar("sm_nodex_saved_round", "", "Nodex's count of the rounds, kept while the plugin reloads.", FCVAR_PROTECTED | FCVAR_DONTRECORD);
 

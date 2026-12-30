@@ -44,7 +44,7 @@ NodexGame g_Game;
  * Finds the running game and starts its adapter, which sets its callbacks in g_Game and hooks its events. A game without
  * one reports what every Source game has: maps, players and chat.
  */
-void      Nodex_SelectGame()
+void Nodex_SelectGame()
 {
     GetGameFolderName(g_Game.id, sizeof(g_Game.id));
     g_Game.mode    = INVALID_FUNCTION;

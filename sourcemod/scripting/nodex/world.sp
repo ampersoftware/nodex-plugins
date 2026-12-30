@@ -136,17 +136,19 @@ enum struct NodexWorldState
     ArrayList round;
     ArrayList entities;
 
-    void      Create(){
+    void Create()
+    {
         this.teams    = new ArrayList(NodexTeam_Cells);
         this.round    = new ArrayList(NodexRound_Cells);
-        this.entities = new ArrayList(NodexEntity_Cells); }
+        this.entities = new ArrayList(NodexEntity_Cells);
+    }
 
-void Clear()
-{
-    this.teams.Clear();
-    this.round.Clear();
-    this.entities.Clear();
-}
+    void Clear()
+    {
+        this.teams.Clear();
+        this.round.Clear();
+        this.entities.Clear();
+    }
 }
 
 ArrayList       g_hTeamFields;
@@ -193,7 +195,7 @@ float           g_flLastYaw[MAXPLAYERS + 1];
 /**
  * Creates the tables. Call from OnPluginStart, before the game's adapter adds to them.
  */
-void            Nodex_WorldStart()
+void Nodex_WorldStart()
 {
     g_hTeamFields = new ArrayList(sizeof(NodexField));
     Nodex_AddField(g_hTeamFields, "", "name", NodexField_Text, NodexTeam_Name);
@@ -376,7 +378,7 @@ float Nodex_Progress(float progress)
 }
 
 /**
- * Sets where entity is and faces in record.
+ * Sets where record is.
  */
 void Nodex_SetPosition(any[] record, const float position[3])
 {
@@ -651,6 +653,7 @@ void Nodex_ReadEntity(int entity, NodexTrackedClass tracked)
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Sending it
+
 public Action Nodex_OnWorldTimer(Handle timer)
 {
     if (!g_bWorldRunning || g_bWorldRefused || g_bWorldSending || GetTickedTime() < g_flWorldNextTry || !Nodex_ClientIsConfigured())

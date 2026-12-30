@@ -18,9 +18,9 @@ ConVar g_cvPrivateMessages;
 // Whether the message being handled was already reported as a basechat shortcut.
 bool   g_bShortcutReported;
 
-void   Nodex_ChatStart()
+void Nodex_ChatStart()
 {
-    g_cvPrivateMessages            = CreateConVar("sm_nodex_private_messages", "1", "Whether messages between two players (sm_psay) are sent to the Nodex agent.", _, true, 0.0, true, 1.0);
+    g_cvPrivateMessages = CreateConVar("sm_nodex_private_messages", "1", "Whether messages between two players (sm_psay) are sent to the Nodex agent.", _, true, 0.0, true, 1.0);
 
     // Messages everyone, the admins or one player can read. All of them take the message as their last argument.
     static const char commands[][] = {
