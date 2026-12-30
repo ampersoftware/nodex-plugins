@@ -101,12 +101,10 @@ void Nodex_SendEvent(const char[] type, JSONObject payload)
             context.SetInt("round", round);
         }
 
-        body.Set("context", context);
-        delete context;
+        Nodex_SetOwned(body, "context", context);
     }
 
-    body.Set("payload", payload);
-    delete payload;
+    Nodex_SetOwned(body, "payload", payload);
 
     char label[80];
     FormatEx(label, sizeof(label), "%s event", type);
@@ -124,8 +122,7 @@ void Nodex_SendReporterStarted()
     JSONObject reporter = new JSONObject();
     reporter.SetString("name", "nodex-sourcemod");
     reporter.SetString("version", PLUGIN_VERSION);
-    payload.Set("reporter", reporter);
-    delete reporter;
+    Nodex_SetOwned(payload, "reporter", reporter);
 
     payload.SetString("game", g_Game.id);
 
@@ -136,19 +133,17 @@ void Nodex_SendReporterStarted()
         g_hProduces.GetString(i, type, sizeof(type));
         produces.PushString(type);
     }
-    payload.Set("produces", produces);
-    delete produces;
+    Nodex_SetOwned(payload, "produces", produces);
 
     JSONArray players = new JSONArray();
     for (int client = 1; client <= MaxClients; client++)
     {
         if (Nodex_IsReported(client))
         {
-            Nodex_PushActor(players, Nodex_PlayerActor(client, false));
+            Nodex_PushOwned(players, Nodex_PlayerActor(client, false));
         }
     }
-    payload.Set("players", players);
-    delete players;
+    Nodex_SetOwned(payload, "players", players);
 
     Nodex_SendEvent("reporter_started", payload);
 }

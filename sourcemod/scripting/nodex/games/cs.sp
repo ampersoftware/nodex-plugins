@@ -177,12 +177,7 @@ public void Nodex_OnCsPlayerDeath(Event event, const char[] name, bool dontBroad
     {
         attributes.SetInt("penetrated", event.GetInt("penetrated"));
     }
-    if (attributes.Size > 0)
-    {
-        payload.Set("attributes", attributes);
-    }
-    delete attributes;
-
+    Nodex_SetNonEmptyObject(payload, "attributes", attributes);
     Nodex_SendEvent("kill", payload);
 }
 

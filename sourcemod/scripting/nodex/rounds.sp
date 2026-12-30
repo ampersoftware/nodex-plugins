@@ -161,15 +161,8 @@ void Nodex_EndRound(int winner, const char[] reason, JSONObject scores = null, J
     JSONObject payload = new JSONObject();
     payload.SetInt("round", g_iRound);
 
-    if (winner != 0)
-    {
-        Nodex_SetId(payload, "winner", winner);
-    }
-    if (reason[0] != '\0')
-    {
-        payload.SetString("reason", reason);
-    }
-
+    Nodex_SetTeam(payload, "winner", winner);
+    Nodex_SetNonEmptyString(payload, "reason", reason);
     Nodex_SetOwned(payload, "scores", scores);
     Nodex_SetOwned(payload, "attributes", attributes);
 
@@ -245,26 +238,4 @@ void Nodex_FinishRound()
     }
 
     Nodex_EndRound(g_iRoundWinner, g_sRoundReason, scores);
-}
-
-/**
- * Sets key of into to value, taking ownership of value. Does nothing when value is null.
- */
-void Nodex_SetOwned(JSONObject into, const char[] key, JSON value)
-{
-    if (value != null)
-    {
-        into.Set(key, value);
-        delete value;
-    }
-}
-
-/**
- * Sets key of into to an id. Ids are always strings, also when they are numbers.
- */
-void Nodex_SetId(JSONObject into, const char[] key, int id)
-{
-    char text[16];
-    IntToString(id, text, sizeof(text));
-    into.SetString(key, text);
 }

@@ -371,12 +371,7 @@ public void Nodex_OnTfPlayerDeath(Event event, const char[] name, bool dontBroad
         attributes.SetBool("victim_giant", true);
     }
 
-    if (attributes.Size > 0)
-    {
-        payload.Set("attributes", attributes);
-    }
-    delete attributes;
-
+    Nodex_SetNonEmptyObject(payload, "attributes", attributes);
     Nodex_SendEvent("kill", payload);
 }
 
@@ -619,10 +614,7 @@ public void Nodex_OnTfMissionComplete(Event event, const char[] name, bool dontB
     }
 
     JSONObject payload = new JSONObject();
-    if (mission[start] != '\0')
-    {
-        payload.SetString("mission", mission[start]);
-    }
+    Nodex_SetNonEmptyString(payload, "mission", mission[start]);
     Nodex_SendEvent("tf:mvm_mission_completed", payload);
 }
 

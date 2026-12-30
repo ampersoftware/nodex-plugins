@@ -75,10 +75,8 @@ public void Nodex_OnPlayerDisconnect(Event event, const char[] name, bool dontBr
     // "#TF_Idle_kicked", which is passed on as it is.
     char reason[128];
     event.GetString("reason", reason, sizeof(reason));
-    if (TrimString(reason) > 0)
-    {
-        payload.SetString("reason", reason);
-    }
+    TrimString(reason);
+    Nodex_SetNonEmptyString(payload, "reason", reason);
 
     Nodex_SendEvent("player_left", payload);
     Nodex_ForgetPlayer(client);
@@ -107,10 +105,7 @@ public void Nodex_OnPlayerTeam(Event event, const char[] name, bool dontBroadcas
     JSONObject payload = new JSONObject();
     Nodex_SetOwned(payload, "player", Nodex_Actor(0, g_sId[client], g_sName[client], team, false));
     Nodex_SetId(payload, "team", team);
-    if (previous != 0)
-    {
-        Nodex_SetId(payload, "previous", previous);
-    }
+    Nodex_SetTeam(payload, "previous", previous);
     Nodex_SendEvent("team_changed", payload);
 }
 
@@ -140,12 +135,7 @@ public void Nodex_OnPlayerSpawn(Event event, const char[] name, bool dontBroadca
 
     JSONObject payload = new JSONObject();
     Nodex_SetOwned(payload, "player", Nodex_PlayerActor(client, true));
-    if (attributes.Size > 0)
-    {
-        payload.Set("attributes", attributes);
-    }
-    delete attributes;
-
+    Nodex_SetNonEmptyObject(payload, "attributes", attributes);
     Nodex_SendEvent("player_spawned", payload);
 }
 
@@ -259,17 +249,9 @@ JSONObject Nodex_Actor(int entity, const char[] id, const char[] name, int team,
         Nodex_SetId(actor, "entity", Nodex_EntityKey(entity));
         actor.SetString("class", "player");
     }
-    if (id[0] != '\0')
-    {
-        actor.SetString("id", id);
-    }
-
+    Nodex_SetNonEmptyString(actor, "id", id);
     actor.SetString("name", name);
-
-    if (team != 0)
-    {
-        Nodex_SetId(actor, "team", team);
-    }
+    Nodex_SetTeam(actor, "team", team);
     if (bot)
     {
         actor.SetBool("bot", true);
@@ -290,11 +272,7 @@ JSONObject Nodex_EntityActor(int entity)
     Nodex_SetId(actor, "entity", Nodex_EntityKey(entity));
     actor.SetString("class", classname);
 
-    int team = Nodex_EntityTeam(entity);
-    if (team != 0)
-    {
-        Nodex_SetId(actor, "team", team);
-    }
+    Nodex_SetTeam(actor, "team", Nodex_EntityTeam(entity));
 
     return actor;
 }
@@ -344,10 +322,7 @@ void Nodex_SetWeapon(JSONObject payload, Event event)
 {
     char weapon[64];
     event.GetString("weapon", weapon, sizeof(weapon));
-    if (weapon[0] != '\0')
-    {
-        payload.SetString("weapon", weapon);
-    }
+    Nodex_SetNonEmptyString(payload, "weapon", weapon);
 }
 
 /**

@@ -795,12 +795,8 @@ JSONObject Nodex_Difference(ArrayList fields, ArrayList before, ArrayList now)
 
         JSONObject record = new JSONObject();
         Nodex_WriteRecord(record, fields, older, newer);
-        if (record.Size > 0)
-        {
-            IntToString(newer[0], key, sizeof(key));
-            changes.Set(key, record);
-        }
-        delete record;
+        IntToString(newer[0], key, sizeof(key));
+        Nodex_SetNonEmptyObject(changes, key, record);
     }
 
     for (int i = 0; before != null && i < before.Length; i++)

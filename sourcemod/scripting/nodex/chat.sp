@@ -213,10 +213,7 @@ void Nodex_SendChat(int client, const char[] targetType, const char[] targetId, 
     }
 
     payload.SetString("target_type", targetType);
-    if (targetId[0] != '\0')
-    {
-        payload.SetString("target_id", targetId);
-    }
+    Nodex_SetNonEmptyString(payload, "target_id", targetId);
     payload.SetString("message", message);
 
     if (command[0] != '\0')

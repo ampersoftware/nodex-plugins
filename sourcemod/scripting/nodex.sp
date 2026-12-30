@@ -4,15 +4,16 @@
  * Nodex: reports what happens in the game, and what is on the map, to the Nodex agent running the server.
  *
  * This file only wires the parts together:
- *   nodex/client.sp     sends events to the agent, in order and with retries
- *   nodex/events.sp     the envelope around every event
- *   nodex/rounds.sp     the count of rounds
- *   nodex/players.sp    joins, leaves, teams and spawns
- *   nodex/chat.sp       chat
- *   nodex/weapons.sp    how games built like Counter-Strike keep weapons
- *   nodex/inventory.sp  what players hold
- *   nodex/world.sp      the live world
- *   nodex/games.sp      picks the adapter of the running game, in nodex/games/
+ *   nodex/json.sp        building JSON
+ *   nodex/client.sp      sends events to the agent, in order and with retries
+ *   nodex/events.sp      the envelope around every event
+ *   nodex/rounds.sp      the count of rounds
+ *   nodex/players.sp     joins, leaves, teams and spawns
+ *   nodex/chat.sp        chat
+ *   nodex/weapons.sp     how games built like Counter-Strike keep weapons
+ *   nodex/inventory.sp   what players hold
+ *   nodex/world.sp       the live world
+ *   nodex/games.sp       picks the adapter of the running game, in nodex/games/
  */
 
 #include <sourcemod>
@@ -27,6 +28,7 @@
 #define PLUGIN_VERSION "0.1.0"
 
 #include "nodex/games.sp"
+#include "nodex/json.sp"
 #include "nodex/client.sp"
 #include "nodex/events.sp"
 #include "nodex/rounds.sp"
@@ -105,10 +107,7 @@ public void OnMapStart()
 
         char mode[32];
         Nodex_GetMode(mode, sizeof(mode));
-        if (mode[0] != '\0')
-        {
-            payload.SetString("mode", mode);
-        }
+        Nodex_SetNonEmptyString(payload, "mode", mode);
         Nodex_SendEvent("map_started", payload);
     }
 

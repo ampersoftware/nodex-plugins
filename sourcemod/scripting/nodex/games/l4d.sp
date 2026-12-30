@@ -313,12 +313,7 @@ public void Nodex_OnL4dPlayerDeath(Event event, const char[] name, bool dontBroa
         Nodex_L4dSetMelee(attributes, held);
     }
 
-    if (attributes.Size > 0)
-    {
-        payload.Set("attributes", attributes);
-    }
-    delete attributes;
-
+    Nodex_SetNonEmptyObject(payload, "attributes", attributes);
     Nodex_SendEvent("kill", payload);
 }
 

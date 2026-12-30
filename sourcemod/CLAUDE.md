@@ -77,6 +77,7 @@ The plugin speaks the format in `protocol/README.md`. `scripting/nodex.sp` only 
 
 | File                 | What it does                                                                       |
 |----------------------|------------------------------------------------------------------------------------|
+| `nodex/json.sp`      | Helpers that build JSON and leave out what is empty                                |
 | `nodex/client.sp`    | The outbox: sends events in order, with retries                                    |
 | `nodex/events.sp`    | The envelope (`id`, `occurred_at`, `context`), `produces` and `reporter_started`   |
 | `nodex/rounds.sp`    | Numbers a map's rounds                                                             |
