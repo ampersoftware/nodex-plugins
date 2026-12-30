@@ -55,34 +55,40 @@ public Action OnClientSayCommand(int client, const char[] command, const char[] 
         return Plugin_Continue;
     }
 
-    if (!StrEqual(command, "say", false))
-    {
-        ConVar open = FindConVar("sm_chat_mode");
-        if (CommandExists("sm_chat") && (Nodex_CanUse(client, "sm_chat") || (open != null && open.BoolValue)))
-        {
-            Nodex_ReportCommandChat(client, "sm_chat", sArgs[1]);
-            g_bShortcutReported = true;
-        }
-
-        return Plugin_Continue;
-    }
-
-    // One, two and three signs are three different commands.
+    // In chat, one, two and three signs are three different commands. In team chat there is only one.
     char shortcut[16] = "sm_say";
     int  start        = 1;
-    if (sArgs[1] == '@')
+    if (!StrEqual(command, "say", false))
+    {
+        shortcut = "sm_chat";
+    }
+    else if (sArgs[1] == '@')
     {
         start    = sArgs[2] == '@' ? 3 : 2;
         shortcut = start == 3 ? "sm_csay" : "sm_psay";
     }
 
-    if (CommandExists(shortcut) && Nodex_CanUse(client, shortcut))
+    if (CommandExists(shortcut) && Nodex_CanUseShortcut(client, shortcut))
     {
         Nodex_ReportCommandChat(client, shortcut, sArgs[start]);
         g_bShortcutReported = true;
     }
 
     return Plugin_Continue;
+}
+
+/**
+ * Whether client may use the shortcut of command. With sm_chat_mode, everyone may write to the admins by shortcut.
+ */
+bool Nodex_CanUseShortcut(int client, const char[] command)
+{
+    if (Nodex_CanUse(client, command))
+    {
+        return true;
+    }
+
+    ConVar open = FindConVar("sm_chat_mode");
+    return StrEqual(command, "sm_chat") && open != null && open.BoolValue;
 }
 
 public void OnClientSayCommand_Post(int client, const char[] command, const char[] sArgs)
