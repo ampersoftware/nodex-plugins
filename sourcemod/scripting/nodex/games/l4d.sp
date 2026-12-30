@@ -67,14 +67,11 @@ void Nodex_L4dStart()
 
     Nodex_HookGameEvent("player_death", Nodex_OnL4dPlayerDeath, "kill");
 
-    char type[64];
-    Nodex_GameType("player_incapacitated", type, sizeof(type));
-    Nodex_HookGameEvent("player_incapacitated", Nodex_OnL4dIncapacitated, type);
-    Nodex_GameType("player_revived", type, sizeof(type));
-    Nodex_HookGameEvent("revive_success", Nodex_OnL4dRevived, type);
+    Nodex_HookGameSpecificEvent("player_incapacitated", Nodex_OnL4dIncapacitated, "player_incapacitated");
+    Nodex_HookGameSpecificEvent("revive_success", Nodex_OnL4dRevived, "player_revived");
     if (g_bL4d2)
     {
-        Nodex_HookGameEvent("defibrillator_used", Nodex_OnL4dDefibrillated, "left4dead2:survivor_defibrillated");
+        Nodex_HookGameSpecificEvent("defibrillator_used", Nodex_OnL4dDefibrillated, "survivor_defibrillated");
     }
 
     g_iL4dSurvivor      = Nodex_AddEntityAttribute("survivor", NodexField_Text);
@@ -331,27 +328,23 @@ public void Nodex_OnL4dIncapacitated(Event event, const char[] name, bool dontBr
     Nodex_L4dSetAttacker(payload, event);
     Nodex_SetWeapon(payload, event);
 
-    char type[64];
-    Nodex_GameType("player_incapacitated", type, sizeof(type));
-    Nodex_SendEvent(type, payload);
+    Nodex_SendGameSpecificEvent("player_incapacitated", payload);
 }
 
 public void Nodex_OnL4dRevived(Event event, const char[] name, bool dontBroadcast)
 {
-    char type[64];
-    Nodex_GameType("player_revived", type, sizeof(type));
-    Nodex_L4dSendHelped(type, event);
+    Nodex_L4dSendHelped("player_revived", event);
 }
 
 public void Nodex_OnL4dDefibrillated(Event event, const char[] name, bool dontBroadcast)
 {
-    Nodex_L4dSendHelped("left4dead2:survivor_defibrillated", event);
+    Nodex_L4dSendHelped("survivor_defibrillated", event);
 }
 
 /**
  * Reports that a survivor (the event's subject) was helped by another.
  */
-void Nodex_L4dSendHelped(const char[] type, Event event)
+void Nodex_L4dSendHelped(const char[] typeName, Event event)
 {
     JSONObject payload = new JSONObject();
     if (!Nodex_SetPlayer(payload, "player", event.GetInt("subject")))
@@ -361,7 +354,7 @@ void Nodex_L4dSendHelped(const char[] type, Event event)
     }
 
     Nodex_SetPlayer(payload, "by", event.GetInt("userid"));
-    Nodex_SendEvent(type, payload);
+    Nodex_SendGameSpecificEvent(typeName, payload);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

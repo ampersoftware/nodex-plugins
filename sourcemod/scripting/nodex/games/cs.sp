@@ -80,13 +80,9 @@ void Nodex_CsStart()
     Nodex_HookGameEvent("round_end", Nodex_OnCsRoundEnd);
     Nodex_HookGameEvent("player_death", Nodex_OnCsPlayerDeath, "kill");
 
-    char type[64];
-    Nodex_GameType("bomb_planted", type, sizeof(type));
-    Nodex_HookGameEvent("bomb_planted", Nodex_OnCsBombPlanted, type);
-    Nodex_GameType("bomb_defused", type, sizeof(type));
-    Nodex_HookGameEvent("bomb_defused", Nodex_OnCsBombDefused, type);
-    Nodex_GameType("bomb_exploded", type, sizeof(type));
-    Nodex_HookGameEvent("bomb_exploded", Nodex_OnCsBombExploded, type);
+    Nodex_HookGameSpecificEvent("bomb_planted", Nodex_OnCsBombPlanted, "bomb_planted");
+    Nodex_HookGameSpecificEvent("bomb_defused", Nodex_OnCsBombDefused, "bomb_defused");
+    Nodex_HookGameSpecificEvent("bomb_exploded", Nodex_OnCsBombExploded, "bomb_exploded");
 
     g_iCsWeapon = Nodex_AddEntityAttribute("weapon", NodexField_Text);
 
@@ -271,14 +267,8 @@ void Nodex_CsSendBomb(const char[] name, JSONObject payload)
         Nodex_CsSiteAt(position, g_sCsSite, sizeof(g_sCsSite));
     }
 
-    if (g_sCsSite[0] != '\0')
-    {
-        payload.SetString("site", g_sCsSite);
-    }
-
-    char type[64];
-    Nodex_GameType(name, type, sizeof(type));
-    Nodex_SendEvent(type, payload);
+    Nodex_SetNonEmptyString(payload, "site", g_sCsSite);
+    Nodex_SendGameSpecificEvent(name, payload);
 }
 
 /**

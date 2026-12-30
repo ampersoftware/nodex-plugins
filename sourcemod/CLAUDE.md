@@ -104,6 +104,8 @@ Write `nodex/games/<game>.sp`, include it in `nodex.sp` and start it in `Nodex_S
   `Nodex_DecideRound` ends it in the next frame instead, when the game counts the score or tells the reason only after
   the first event;
 - hooks its events with `Nodex_HookGameEvent`, naming the types they send. That is what fills `produces`;
+- if it is an adapter of several games, hooks and sends the types only the running one has with
+  `Nodex_HookGameSpecificEvent` and `Nodex_SendGameSpecificEvent`, which put the game's name before the type;
 - names the entity classes to show with `Nodex_TrackClass`, and its own fields with `Nodex_AddEntityAttribute` and
   `Nodex_AddRoundAttribute`.
 
