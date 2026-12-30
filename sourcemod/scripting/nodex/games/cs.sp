@@ -35,6 +35,22 @@ char g_sCsProjectiles[][] = {
     "inferno"
 };
 
+// The modes of Global Offensive by the names of its gamemodes.txt, and their number: game_type * 10 + game_mode.
+int  g_iCsGoModes[]   = { 0, 1, 2, 10, 11, 12, 20, 30, 40, 41, 60 };
+char g_sCsGoModes[][] = {
+    "casual",
+    "competitive",
+    "scrimcomp2v2",
+    "gungameprogressive",
+    "gungametrbomb",
+    "deathmatch",
+    "training",
+    "custom",
+    "cooperative",
+    "coopmission",
+    "survival"
+};
+
 bool g_bCsGo;
 int  g_iCsWeapon;
 
@@ -83,7 +99,7 @@ void Nodex_CsStart()
 }
 
 /**
- * Writes the mode by the names of the game's gamemodes.txt.
+ * Writes the mode of Global Offensive.
  */
 void Nodex_CsMode(char[] mode, int maxlen)
 {
@@ -94,51 +110,13 @@ void Nodex_CsMode(char[] mode, int maxlen)
         return;
     }
 
-    switch (typeCvar.IntValue * 10 + modeCvar.IntValue)
+    int number = typeCvar.IntValue * 10 + modeCvar.IntValue;
+    for (int i = 0; i < sizeof(g_iCsGoModes); i++)
     {
-        case 0:
+        if (g_iCsGoModes[i] == number)
         {
-            strcopy(mode, maxlen, "casual");
-        }
-        case 1:
-        {
-            strcopy(mode, maxlen, "competitive");
-        }
-        case 2:
-        {
-            strcopy(mode, maxlen, "scrimcomp2v2");
-        }
-        case 10:
-        {
-            strcopy(mode, maxlen, "gungameprogressive");
-        }
-        case 11:
-        {
-            strcopy(mode, maxlen, "gungametrbomb");
-        }
-        case 12:
-        {
-            strcopy(mode, maxlen, "deathmatch");
-        }
-        case 20:
-        {
-            strcopy(mode, maxlen, "training");
-        }
-        case 30:
-        {
-            strcopy(mode, maxlen, "custom");
-        }
-        case 40:
-        {
-            strcopy(mode, maxlen, "cooperative");
-        }
-        case 41:
-        {
-            strcopy(mode, maxlen, "coopmission");
-        }
-        case 60:
-        {
-            strcopy(mode, maxlen, "survival");
+            strcopy(mode, maxlen, g_sCsGoModes[i]);
+            return;
         }
     }
 }
