@@ -180,8 +180,8 @@ bool            g_bWorldRefused;
 bool            g_bWorldSending;
 bool            g_bWorldFullSent;
 bool            g_bWorldFailureLogged;
-// Goes up with every map, to tell an answer about the world of the map before.
-int             g_iWorldGeneration;
+// How many maps were started. Tells what belongs to the map before, such as an answer about its world.
+int             g_iMapCount;
 float           g_flWorldNextTry;
 int             g_iWorldRetrySeconds;
 // When the round's clock runs out, as last read.
@@ -444,7 +444,7 @@ any Nodex_EndsAt(float gameTime)
 void Nodex_WorldMapStart()
 {
     // An answer still on its way is about the map before.
-    g_iWorldGeneration++;
+    g_iMapCount++;
     g_bWorldRunning       = true;
     g_bWorldFull          = true;
     g_bWorldRefused       = false;
@@ -683,11 +683,11 @@ public Action Nodex_OnWorldTimer(Handle timer)
         HTTPRequest request = Nodex_ClientRequest("/v1/world");
         if (g_bWorldFull)
         {
-            request.Put(body, Nodex_OnWorldResponse, g_iWorldGeneration);
+            request.Put(body, Nodex_OnWorldResponse, g_iMapCount);
         }
         else
         {
-            request.Patch(body, Nodex_OnWorldResponse, g_iWorldGeneration);
+            request.Patch(body, Nodex_OnWorldResponse, g_iMapCount);
         }
     }
 
@@ -903,7 +903,7 @@ void Nodex_WriteField(JSONObject into, NodexField field, const any[] record)
     }
 }
 
-public void Nodex_OnWorldResponse(HTTPResponse response, any generation, const char[] error)
+public void Nodex_OnWorldResponse(HTTPResponse response, any map, const char[] error)
 {
     g_bWorldSending = false;
 
@@ -911,7 +911,7 @@ public void Nodex_OnWorldResponse(HTTPResponse response, any generation, const c
     Nodex_DebugResponse(NODEX_DEBUG_WORLD, "world", status, error);
 
     // About the map before: the new one is sent whole anyway.
-    if (generation != g_iWorldGeneration)
+    if (map != g_iMapCount)
     {
         return;
     }

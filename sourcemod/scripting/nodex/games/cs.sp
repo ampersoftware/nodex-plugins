@@ -228,7 +228,7 @@ public void Nodex_OnCsRoundStart(Event event, const char[] name, bool dontBroadc
 
 public void Nodex_OnCsRoundEnd(Event event, const char[] name, bool dontBroadcast)
 {
-    g_iCsDecidedMap = g_iWorldGeneration;
+    g_iCsDecidedMap = g_iMapCount;
 
     // The number in the event differs between the games. The message is the same but for a prefix: "#Target_Bombed" and
     // "#SFUI_Notice_Target_Bombed".
@@ -372,7 +372,7 @@ void Nodex_CsWorld()
     {
         state = "waiting";
     }
-    else if (g_iCsDecidedMap == g_iWorldGeneration)
+    else if (g_iCsDecidedMap == g_iMapCount)
     {
         state = "ended";
     }

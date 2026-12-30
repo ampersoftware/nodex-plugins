@@ -165,7 +165,7 @@ public void Nodex_OnDodRoundReset(Event event, const char[] name, bool dontBroad
 
 public void Nodex_OnDodRoundActive(Event event, const char[] name, bool dontBroadcast)
 {
-    if (g_iDodWarmupMap != g_iWorldGeneration)
+    if (g_iDodWarmupMap != g_iMapCount)
     {
         Nodex_StartRound();
     }
@@ -188,7 +188,7 @@ public void Nodex_OnDodWinPanel(Event event, const char[] name, bool dontBroadca
 
 public void Nodex_OnDodWarmupBegins(Event event, const char[] name, bool dontBroadcast)
 {
-    g_iDodWarmupMap = g_iWorldGeneration;
+    g_iDodWarmupMap = g_iMapCount;
 }
 
 public void Nodex_OnDodWarmupEnds(Event event, const char[] name, bool dontBroadcast)
@@ -282,7 +282,7 @@ void Nodex_DodWorld()
 
     int  number = GameRules_GetProp("m_iRoundState");
     char state[16];
-    if (number <= DOD_STATE_STARTGAME || g_iDodWarmupMap == g_iWorldGeneration)
+    if (number <= DOD_STATE_STARTGAME || g_iDodWarmupMap == g_iMapCount)
     {
         state = "waiting";
     }
