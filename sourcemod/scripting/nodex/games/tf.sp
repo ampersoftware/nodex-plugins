@@ -516,7 +516,7 @@ public void Nodex_OnTfRoundReset(Event event, const char[] name, bool dontBroadc
     // Everyone respawned without a winner, such as after mp_restartgame.
     if (!Nodex_TfIsMvm())
     {
-        Nodex_EndRound(0, "restarted");
+        Nodex_RestartRound();
     }
 }
 

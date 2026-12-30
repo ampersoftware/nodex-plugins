@@ -155,9 +155,8 @@ public void Nodex_OnDodPlayerDeath(Event event, const char[] name, bool dontBroa
 // Rounds
 public void Nodex_OnDodRoundReset(Event event, const char[] name, bool dontBroadcast)
 {
-    // Everyone respawned without a winner, such as after mp_restartgame.
-    Nodex_FinishRound();
-    Nodex_EndRound(0, "restarted");
+    // Everyone respawned without a winner.
+    Nodex_RestartRound();
 }
 
 public void Nodex_OnDodRoundActive(Event event, const char[] name, bool dontBroadcast)

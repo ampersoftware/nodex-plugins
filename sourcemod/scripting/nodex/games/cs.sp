@@ -184,8 +184,7 @@ public void Nodex_OnCsRoundStart(Event event, const char[] name, bool dontBroadc
     if (Nodex_CsIsWarmup())
     {
         // A warmup can also begin in the middle of a round.
-        Nodex_FinishRound();
-        Nodex_EndRound(0, "restarted");
+        Nodex_RestartRound();
         return;
     }
 

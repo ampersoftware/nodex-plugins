@@ -128,13 +128,7 @@ void Nodex_StartRound(JSONObject attributes = null)
         return;
     }
 
-    Nodex_FinishRound();
-
-    // The game started over without deciding the round, such as after mp_restartgame.
-    if (g_bRoundOpen)
-    {
-        Nodex_EndRound(0, "restarted");
-    }
+    Nodex_RestartRound();
 
     g_iRound++;
     g_bRoundOpen       = true;
@@ -143,6 +137,16 @@ void Nodex_StartRound(JSONObject attributes = null)
     payload.SetInt("round", g_iRound);
     Nodex_SetOwned(payload, "attributes", attributes);
     Nodex_SendEvent("round_started", payload);
+}
+
+/**
+ * Reports the end of a round the game started over without deciding, such as after mp_restartgame, unless none is being
+ * played.
+ */
+void Nodex_RestartRound()
+{
+    Nodex_FinishRound();
+    Nodex_EndRound(0, "restarted");
 }
 
 /**
