@@ -106,8 +106,8 @@ Write `nodex/games/<game>.sp`, include it in `nodex.sp` and start it in `Nodex_S
 - hooks its events with `Nodex_HookGameEvent`, naming the types they send. That is what fills `produces`;
 - if it is an adapter of several games, hooks and sends the types only the running one has with
   `Nodex_HookGameSpecificEvent` and `Nodex_SendGameSpecificEvent`, which put the game's name before the type;
-- names the entity classes to show with `Nodex_TrackClass`, and its own fields with `Nodex_AddEntityAttribute` and
-  `Nodex_AddRoundAttribute`.
+- names the entity classes to show with `Nodex_TrackClass` or `Nodex_TrackClasses`, and its own fields with
+  `Nodex_AddEntityAttribute` and `Nodex_AddRoundAttribute`.
 
 Use properties and events, not a game's extension (`tf2.inc`, `cstrike.inc`): the one plugin must load in every game.
 Check their names against the game's page in `protocol/examples/` and its source, and add `tests/<game>_test.sp`.

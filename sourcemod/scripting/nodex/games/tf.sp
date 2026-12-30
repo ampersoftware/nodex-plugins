@@ -32,12 +32,10 @@
 #define TF_STATE_SUDDEN_DEATH   7
 #define TF_STATE_BETWEEN_ROUNDS 10
 
-// The building types of events. The next one is the sapper, which is no building of its own.
-#define TF_BUILDINGS            3
-
 // The most control points a map can have.
 #define TF_MAX_CONTROL_POINTS   8
 
+// By the building types of events. The next one is the sapper, which is no building of its own.
 char g_sTfBuildings[][] = {
     "obj_dispenser",
     "obj_teleporter",
@@ -231,10 +229,7 @@ void Nodex_TfStart()
     Nodex_TrackClass("team_control_point", NodexKind_Objective, Nodex_TfControlPoint);
     Nodex_TrackClass("item_teamflag", NodexKind_Objective, Nodex_TfFlag);
     Nodex_TrackClass("team_train_watcher", NodexKind_Objective, Nodex_TfPayload);
-    for (int i = 0; i < sizeof(g_sTfBuildings); i++)
-    {
-        Nodex_TrackClass(g_sTfBuildings[i], NodexKind_Building, Nodex_TfBuilding);
-    }
+    Nodex_TrackClasses(g_sTfBuildings, sizeof(g_sTfBuildings), NodexKind_Building, Nodex_TfBuilding);
     Nodex_TrackClass("tf_projectile_rocket", NodexKind_Projectile, Nodex_TfRocket);
     Nodex_TrackClass("tf_projectile_sentryrocket", NodexKind_Projectile, Nodex_TfRocket);
     Nodex_TrackClass("tf_projectile_energy_ball", NodexKind_Projectile, Nodex_TfRocket);
@@ -390,7 +385,7 @@ public void Nodex_OnTfBuildingBuilt(Event event, const char[] name, bool dontBro
     int building = event.GetInt("index");
 
     // Setting down a carried building sends the event again.
-    if (type < 0 || type >= TF_BUILDINGS || !IsValidEntity(building) || GetEntProp(building, Prop_Send, "m_bCarryDeploy"))
+    if (type < 0 || type >= sizeof(g_sTfBuildings) || !IsValidEntity(building) || GetEntProp(building, Prop_Send, "m_bCarryDeploy"))
     {
         return;
     }
@@ -410,7 +405,7 @@ public void Nodex_OnTfBuildingDestroyed(Event event, const char[] name, bool don
 {
     int type     = event.GetInt("objecttype");
     int building = event.GetInt("index");
-    if (type < 0 || type >= TF_BUILDINGS || !IsValidEntity(building))
+    if (type < 0 || type >= sizeof(g_sTfBuildings) || !IsValidEntity(building))
     {
         return;
     }

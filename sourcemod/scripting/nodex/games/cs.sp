@@ -88,10 +88,7 @@ void Nodex_CsStart()
 
     Nodex_TrackClass("planted_c4", NodexKind_Objective, Nodex_CsBomb);
     Nodex_TrackClass("hostage_entity", NodexKind_Npc, Nodex_CsHostage);
-    for (int i = 0; i < sizeof(g_sCsProjectiles); i++)
-    {
-        Nodex_TrackClass(g_sCsProjectiles[i], NodexKind_Projectile, Nodex_CollectPlain);
-    }
+    Nodex_TrackClasses(g_sCsProjectiles, sizeof(g_sCsProjectiles), NodexKind_Projectile, Nodex_CollectPlain);
 }
 
 /**

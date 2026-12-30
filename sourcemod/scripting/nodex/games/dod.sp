@@ -88,10 +88,7 @@ void Nodex_DodStart()
     g_iDodClass = Nodex_AddEntityAttribute("class", NodexField_Text);
 
     Nodex_TrackClass("dod_control_point", NodexKind_Objective, Nodex_DodControlPoint);
-    for (int i = 0; i < sizeof(g_sDodProjectiles); i++)
-    {
-        Nodex_TrackClass(g_sDodProjectiles[i], NodexKind_Projectile, Nodex_CollectPlain);
-    }
+    Nodex_TrackClasses(g_sDodProjectiles, sizeof(g_sDodProjectiles), NodexKind_Projectile, Nodex_CollectPlain);
 }
 
 /**

@@ -79,10 +79,7 @@ void Nodex_L4dStart()
     g_iL4dIncapacitated = Nodex_AddEntityAttribute("incapacitated", NodexField_Bool);
     g_iL4dGhost         = Nodex_AddEntityAttribute("ghost", NodexField_Bool);
 
-    for (int i = 0; i < sizeof(g_sL4dProjectiles); i++)
-    {
-        Nodex_TrackClass(g_sL4dProjectiles[i], NodexKind_Projectile, Nodex_CollectPlain);
-    }
+    Nodex_TrackClasses(g_sL4dProjectiles, sizeof(g_sL4dProjectiles), NodexKind_Projectile, Nodex_CollectPlain);
     Nodex_TrackClass("witch", NodexKind_Npc, Nodex_L4dWitch);
     Nodex_TrackClass("infected", NodexKind_Npc, Nodex_L4dCommon);
 }

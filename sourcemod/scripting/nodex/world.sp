@@ -272,6 +272,17 @@ void Nodex_TrackClass(const char[] classname, NodexKind kind, NodexCollect colle
 }
 
 /**
+ * Puts the entities of several classes in the world, as Nodex_TrackClass does for one.
+ */
+void Nodex_TrackClasses(const char[][] classnames, int count, NodexKind kind, NodexCollect collect)
+{
+    for (int i = 0; i < count; i++)
+    {
+        Nodex_TrackClass(classnames[i], kind, collect);
+    }
+}
+
+/**
  * Adds a field to the attributes of entities, returning its cell in their record. Call from the adapter's start.
  */
 int Nodex_AddEntityAttribute(const char[] key, NodexFieldType type)
