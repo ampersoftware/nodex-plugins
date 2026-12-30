@@ -100,7 +100,7 @@ inventories or world.
 
 Write `nodex/games/<game>.sp`, include it in `nodex.sp` and start it in `Nodex_SelectGame`. Its start function:
 
-- sets the callbacks it has in `g_Game`. All are optional, and without `player` there is no world;
+- sets the callbacks it has in `g_Game`. All are optional, and without `completePlayer` there is no world;
 - calls `Nodex_RoundsStart` if the game has rounds, and then `Nodex_StartRound` and `Nodex_EndRound` from its events.
   `Nodex_DecideRound` ends it in the next frame instead, when the game counts the score or tells the reason only after
   the first event;

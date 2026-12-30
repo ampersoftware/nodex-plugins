@@ -22,7 +22,7 @@ float g_flInventoryTime[MAXPLAYERS + 1];
 
 void Nodex_InventoryStart()
 {
-    if (g_Game.items == INVALID_FUNCTION)
+    if (g_Game.listItems == INVALID_FUNCTION)
     {
         return;
     }
@@ -60,7 +60,7 @@ void Nodex_CheckInventory(int client)
 
     JSONArray items = new JSONArray();
     bool      canHold;
-    Call_StartFunction(null, g_Game.items);
+    Call_StartFunction(null, g_Game.listItems);
     Call_PushCell(client);
     Call_PushCell(items);
     Call_Finish(canHold);

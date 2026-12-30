@@ -31,11 +31,11 @@ enum struct NodexGame
     char             id[32];
     NodexGameMode    mode;
     NodexGameSpawned spawned;
-    NodexGameItems   items;
-    NodexGameWorld   world;
+    NodexGameItems   listItems;
+    NodexGameWorld   readWorld;
     NodexGameScore   score;
     // Without it, the plugin keeps no live world.
-    NodexGamePlayer  player;
+    NodexGamePlayer  completePlayer;
 }
 
 NodexGame g_Game;
@@ -47,12 +47,12 @@ NodexGame g_Game;
 void Nodex_SelectGame()
 {
     GetGameFolderName(g_Game.id, sizeof(g_Game.id));
-    g_Game.mode    = INVALID_FUNCTION;
-    g_Game.spawned = INVALID_FUNCTION;
-    g_Game.items   = INVALID_FUNCTION;
-    g_Game.world   = INVALID_FUNCTION;
-    g_Game.score   = INVALID_FUNCTION;
-    g_Game.player  = INVALID_FUNCTION;
+    g_Game.mode           = INVALID_FUNCTION;
+    g_Game.spawned        = INVALID_FUNCTION;
+    g_Game.listItems      = INVALID_FUNCTION;
+    g_Game.readWorld      = INVALID_FUNCTION;
+    g_Game.score          = INVALID_FUNCTION;
+    g_Game.completePlayer = INVALID_FUNCTION;
 
     if (StrEqual(g_Game.id, "tf"))
     {

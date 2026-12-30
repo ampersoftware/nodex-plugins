@@ -246,7 +246,7 @@ void Nodex_WorldStart()
  */
 void Nodex_WorldEnable()
 {
-    if (g_Game.player == INVALID_FUNCTION)
+    if (g_Game.completePlayer == INVALID_FUNCTION)
     {
         return;
     }
@@ -529,9 +529,9 @@ void Nodex_ReadWorld()
 {
     g_Sent.Clear();
 
-    if (g_Game.world != INVALID_FUNCTION)
+    if (g_Game.readWorld != INVALID_FUNCTION)
     {
-        Call_StartFunction(null, g_Game.world);
+        Call_StartFunction(null, g_Game.readWorld);
         Call_Finish();
     }
 
@@ -621,7 +621,7 @@ void Nodex_ReadPlayer(int client)
     record[NodexEntity_Yaw] = Nodex_Yaw(g_flLastYaw[client]);
 
     bool include;
-    Call_StartFunction(null, g_Game.player);
+    Call_StartFunction(null, g_Game.completePlayer);
     Call_PushCell(client);
     Call_PushArrayEx(record, sizeof(record), SM_PARAM_COPYBACK);
     Call_Finish(include);

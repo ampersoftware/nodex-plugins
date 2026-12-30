@@ -51,12 +51,13 @@ int  g_iL4dGhost;
  */
 void Nodex_L4dStart()
 {
-    g_bL4d2        = StrEqual(g_Game.id, "left4dead2");
-    g_Game.mode    = Nodex_L4dMode;
-    g_Game.spawned = Nodex_L4dSpawned;
-    g_Game.items   = Nodex_L4dItems;
-    g_Game.world   = Nodex_L4dWorld;
-    g_Game.player  = Nodex_L4dPlayer;
+    g_bL4d2 = StrEqual(g_Game.id, "left4dead2");
+
+    g_Game.mode           = Nodex_L4dMode;
+    g_Game.spawned        = Nodex_L4dSpawned;
+    g_Game.listItems      = Nodex_L4dItems;
+    g_Game.readWorld      = Nodex_L4dWorld;
+    g_Game.completePlayer = Nodex_L4dPlayer;
 
     Nodex_RoundsStart();
     Nodex_HookGameEvent("round_start", Nodex_OnL4dRoundStart);

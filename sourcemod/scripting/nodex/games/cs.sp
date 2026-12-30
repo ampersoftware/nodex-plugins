@@ -64,12 +64,13 @@ int  g_iCsDecidedMap = -1;
  */
 void Nodex_CsStart()
 {
-    g_bCsGo        = StrEqual(g_Game.id, "csgo");
-    g_Game.spawned = Nodex_CsSpawned;
-    g_Game.items   = Nodex_CsItems;
-    g_Game.world   = Nodex_CsWorld;
-    g_Game.score   = Nodex_EngineTeamScore;
-    g_Game.player  = Nodex_CsPlayer;
+    g_bCsGo = StrEqual(g_Game.id, "csgo");
+
+    g_Game.spawned        = Nodex_CsSpawned;
+    g_Game.listItems      = Nodex_CsItems;
+    g_Game.readWorld      = Nodex_CsWorld;
+    g_Game.score          = Nodex_EngineTeamScore;
+    g_Game.completePlayer = Nodex_CsPlayer;
     if (g_bCsGo)
     {
         g_Game.mode = Nodex_CsMode;

@@ -187,12 +187,12 @@ int  g_iTfDestroyedTank = INVALID_ENT_REFERENCE;
  */
 void Nodex_TfStart()
 {
-    g_Game.mode    = Nodex_TfMode;
-    g_Game.spawned = Nodex_TfSpawned;
-    g_Game.items   = Nodex_TfItems;
-    g_Game.world   = Nodex_TfWorld;
-    g_Game.score   = Nodex_EngineTeamScore;
-    g_Game.player  = Nodex_TfPlayer;
+    g_Game.mode           = Nodex_TfMode;
+    g_Game.spawned        = Nodex_TfSpawned;
+    g_Game.listItems      = Nodex_TfItems;
+    g_Game.readWorld      = Nodex_TfWorld;
+    g_Game.score          = Nodex_EngineTeamScore;
+    g_Game.completePlayer = Nodex_TfPlayer;
 
     Nodex_RoundsStart();
     Nodex_HookGameEvent("teamplay_round_start", Nodex_OnTfRoundReset);

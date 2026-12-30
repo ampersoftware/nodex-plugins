@@ -37,7 +37,7 @@ public void Test_DeclaresOnlyWhatTheGameProduces()
     }
 
     AssertBodyLacks(0, "\"tf:");
-    if (g_Game.player != INVALID_FUNCTION)
+    if (g_Game.completePlayer != INVALID_FUNCTION)
     {
         AssertBodyContains(0, "\"world\"");
         AssertBodyContains(0, "\"round_started\"");
@@ -62,7 +62,7 @@ public void Test_ReportsTheFirstMapNext()
 
 public void Test_KeepsNoWorldInAGameWithoutAnAdapter()
 {
-    if (g_Game.player != INVALID_FUNCTION)
+    if (g_Game.completePlayer != INVALID_FUNCTION)
     {
         SPTest_Skip("this game has an adapter");
     }

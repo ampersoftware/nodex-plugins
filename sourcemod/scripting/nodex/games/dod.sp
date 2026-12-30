@@ -64,11 +64,11 @@ int g_iDodWarmupMap = -1;
  */
 void Nodex_DodStart()
 {
-    g_Game.spawned = Nodex_DodSpawned;
-    g_Game.items   = Nodex_DodItems;
-    g_Game.world   = Nodex_DodWorld;
-    g_Game.score   = Nodex_DodScore;
-    g_Game.player  = Nodex_DodPlayer;
+    g_Game.spawned        = Nodex_DodSpawned;
+    g_Game.listItems      = Nodex_DodItems;
+    g_Game.readWorld      = Nodex_DodWorld;
+    g_Game.score          = Nodex_DodScore;
+    g_Game.completePlayer = Nodex_DodPlayer;
 
     Nodex_RoundsStart();
     Nodex_HookGameEvent("dod_round_start", Nodex_OnDodRoundReset);
