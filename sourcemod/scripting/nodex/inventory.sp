@@ -33,55 +33,60 @@ void Nodex_InventoryStart()
 
 public Action Nodex_OnInventoryTimer(Handle timer)
 {
-    // GetGameTime starts over on every map.
-    float now = GetTickedTime();
-
     for (int client = 1; client <= MaxClients; client++)
     {
         // The dead hold nothing worth telling: the next spawn does.
-        if (g_iUserId[client] == 0 || !Nodex_IsPlayer(client) || !Nodex_IsReported(client) || !IsPlayerAlive(client))
+        if (Nodex_IsPlayer(client) && Nodex_IsReported(client) && IsPlayerAlive(client))
         {
-            continue;
+            Nodex_CheckInventory(client);
         }
-
-        bool known = g_iInventoryUserId[client] == g_iUserId[client];
-        if (known && now - g_flInventoryTime[client] < NODEX_INVENTORY_REPORT_SECONDS)
-        {
-            continue;
-        }
-
-        JSONArray items = new JSONArray();
-        Call_StartFunction(null, g_Game.items);
-        Call_PushCell(client);
-        Call_PushCell(items);
-        bool holds;
-        Call_Finish(holds);
-        if (!holds)
-        {
-            delete items;
-            continue;
-        }
-
-        char inventory[sizeof(g_sInventory[])];
-        items.ToString(inventory, sizeof(inventory), JSON_COMPACT);
-        Nodex_RemoveAmmunition(inventory, sizeof(inventory));
-
-        if (!known || !StrEqual(inventory, g_sInventory[client]))
-        {
-            strcopy(g_sInventory[client], sizeof(g_sInventory[]), inventory);
-            g_iInventoryUserId[client] = g_iUserId[client];
-            g_flInventoryTime[client]  = now;
-
-            JSONObject payload         = new JSONObject();
-            Nodex_SetOwned(payload, "player", Nodex_PlayerActor(client, false));
-            payload.Set("items", items);
-            Nodex_SendEvent("player_inventory", payload);
-        }
-
-        delete items;
     }
 
     return Plugin_Continue;
+}
+
+/**
+ * Reports what client holds, if it changed and the last report was long enough ago.
+ */
+void Nodex_CheckInventory(int client)
+{
+    // GetGameTime starts over on every map.
+    float now   = GetTickedTime();
+    bool  known = g_iInventoryUserId[client] == g_iUserId[client];
+    if (known && now - g_flInventoryTime[client] < NODEX_INVENTORY_REPORT_SECONDS)
+    {
+        return;
+    }
+
+    JSONArray items = new JSONArray();
+    bool      canHold;
+    Call_StartFunction(null, g_Game.items);
+    Call_PushCell(client);
+    Call_PushCell(items);
+    Call_Finish(canHold);
+    if (!canHold)
+    {
+        delete items;
+        return;
+    }
+
+    char inventory[sizeof(g_sInventory[])];
+    items.ToString(inventory, sizeof(inventory), JSON_COMPACT);
+    Nodex_RemoveAmmunition(inventory, sizeof(inventory));
+    if (known && StrEqual(inventory, g_sInventory[client]))
+    {
+        delete items;
+        return;
+    }
+
+    strcopy(g_sInventory[client], sizeof(g_sInventory[]), inventory);
+    g_iInventoryUserId[client] = g_iUserId[client];
+    g_flInventoryTime[client]  = now;
+
+    JSONObject payload = new JSONObject();
+    Nodex_SetOwned(payload, "player", Nodex_PlayerActor(client, false));
+    Nodex_SetOwned(payload, "items", items);
+    Nodex_SendEvent("player_inventory", payload);
 }
 
 /**
