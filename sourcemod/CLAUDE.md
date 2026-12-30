@@ -26,7 +26,8 @@ sptest test sourcemod/scripting/... --game cstrike   # as another game
 ```
 
 - `scripting/tests/` has one `<part>_test.sp` for each part of the plugin: `chat_test.sp` tests `nodex/chat.sp`, and
-  `tf_test.sp` the adapter in `nodex/games/tf.sp`. `startup_test.sp` starts with the configuration already there. They are
+  `tf_test.sp` the adapter in `nodex/games/tf.sp`. `world_test.sp` tests both `nodex/world.sp` and
+  `nodex/world_sync.sp`. `startup_test.sp` starts with the configuration already there. They are
   not in `scripting/nodex/`, because the release zip has everything in it.
 - `scripting/tests/testing.sp` is what they share: helpers, and fakes of natives sptest doesn't model, such as
   `GameRules_GetProp`. `Configure()` keeps the world from being sent, so that a test counts only events; `StartWorld()`
@@ -85,7 +86,8 @@ The plugin speaks the format in `protocol/README.md`. `scripting/nodex.sp` only 
 | `nodex/chat.sp`       | Chat, and SourceMod's chat commands and shortcuts                                |
 | `nodex/weapons.sp`    | Weapons in Counter-Strike and Day of Defeat, where a slot can hold several       |
 | `nodex/inventory.sp`  | Compares what players hold, and reports it when it changed                       |
-| `nodex/world.sp`      | The live world: reads it, compares it and sends the difference                   |
+| `nodex/world.sp`      | The live world: its fields, and reading it                                       |
+| `nodex/world_sync.sp` | Compares the world with what the agent has, and sends the difference             |
 | `nodex/objectives.sp` | Control points and captures in Team Fortress 2 and Day of Defeat                 |
 | `nodex/games.sp`      | The interface of a game's adapter, and which one runs                            |
 | `nodex/games/tf.sp`   | Everything only Team Fortress 2 has                                              |

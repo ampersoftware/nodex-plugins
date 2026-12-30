@@ -13,6 +13,7 @@
  *   nodex/weapons.sp     how games built like Counter-Strike keep weapons
  *   nodex/inventory.sp   what players hold
  *   nodex/world.sp       the live world
+ *   nodex/world_sync.sp  sends the live world to the agent
  *   nodex/objectives.sp  control points and captures
  *   nodex/games.sp       picks the adapter of the running game, in nodex/games/
  */
@@ -38,6 +39,7 @@
 #include "nodex/weapons.sp"
 #include "nodex/inventory.sp"
 #include "nodex/world.sp"
+#include "nodex/world_sync.sp"
 #include "nodex/objectives.sp"
 #include "nodex/games/tf.sp"
 #include "nodex/games/cs.sp"
@@ -78,7 +80,7 @@ public void OnPluginStart()
     Nodex_PlayersStart();
     Nodex_ChatStart();
     Nodex_InventoryStart();
-    Nodex_WorldEnable();
+    Nodex_WorldSyncStart();
 
     // The agent creates the file, so SourceMod is not asked to.
     AutoExecConfig(false, "nodex");
