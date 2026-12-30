@@ -407,8 +407,7 @@ void Nodex_L4dWorld()
         state = g_iRound > 0 ? "ended" : "waiting";
     }
 
-    any attributes[1];
-    Nodex_SetWorldRound(state, NODEX_UNSET, attributes, 0);
+    Nodex_SetWorldRound(state);
 }
 
 bool Nodex_L4dPlayer(int client, any[] record)

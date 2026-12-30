@@ -355,8 +355,7 @@ void Nodex_CsWorld()
         endsAt = Nodex_EndsAt(start + float(GameRules_GetProp("m_iRoundTime")));
     }
 
-    any attributes[1];
-    Nodex_SetWorldRound(state, endsAt, attributes, 0);
+    Nodex_SetWorldRound(state, endsAt);
 }
 
 bool Nodex_CsPlayer(int client, any[] record)

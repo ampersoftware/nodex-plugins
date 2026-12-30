@@ -292,8 +292,7 @@ void Nodex_DodWorld()
         state = number == DOD_STATE_RUNNING ? "running" : "ended";
     }
 
-    any attributes[1];
-    Nodex_SetWorldRound(state, NODEX_UNSET, attributes, 0);
+    Nodex_SetWorldRound(state);
 }
 
 bool Nodex_DodPlayer(int client, any[] record)

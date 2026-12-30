@@ -325,10 +325,10 @@ void Nodex_AddWorldTeam(int team, const char[] name, const char[] color, any sco
 }
 
 /**
- * Sets the round of the world being read. endsAt is a Unix time, NODEX_UNSET without a clock. attributes are in the
- * order Nodex_AddRoundAttribute added them.
+ * Sets the round of the world being read. endsAt is a Unix time, NODEX_UNSET without a clock. attributes has count
+ * values, in the order Nodex_AddRoundAttribute added them.
  */
-void Nodex_SetWorldRound(const char[] state, any endsAt, const any[] attributes, int count)
+void Nodex_SetWorldRound(const char[] state, any endsAt = NODEX_UNSET, const any[] attributes = {}, int count = 0)
 {
     any record[NodexRound_Cells] = { NODEX_UNSET, ... };
     record[NodexRound_Key]       = 0;
