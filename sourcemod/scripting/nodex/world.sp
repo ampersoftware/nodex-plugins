@@ -916,7 +916,7 @@ public void Nodex_OnWorldResponse(HTTPResponse response, any generation, const c
         return;
     }
 
-    if (status >= 200 && status < 300)
+    if (Nodex_IsSuccess(status))
     {
         NodexWorldState accepted;
         accepted              = g_Sent;
@@ -936,7 +936,7 @@ public void Nodex_OnWorldResponse(HTTPResponse response, any generation, const c
         return;
     }
 
-    if (status == 0 || status == 409 || status == 429 || status >= 500)
+    if (status == 409 || Nodex_IsRetryable(status))
     {
         if (!g_bWorldFailureLogged)
         {
@@ -950,12 +950,8 @@ public void Nodex_OnWorldResponse(HTTPResponse response, any generation, const c
             g_bWorldFull = true;
         }
 
-        g_iWorldRetrySeconds = g_iWorldRetrySeconds == 0 ? 1 : g_iWorldRetrySeconds * 2;
-        if (g_iWorldRetrySeconds > NODEX_MAX_RETRY_SECONDS)
-        {
-            g_iWorldRetrySeconds = NODEX_MAX_RETRY_SECONDS;
-        }
-        g_flWorldNextTry = GetTickedTime() + float(g_iWorldRetrySeconds);
+        g_iWorldRetrySeconds = Nodex_NextRetrySeconds(g_iWorldRetrySeconds);
+        g_flWorldNextTry     = GetTickedTime() + float(g_iWorldRetrySeconds);
         return;
     }
 

@@ -195,29 +195,9 @@ public void Nodex_ClientOnResponse(HTTPResponse response, any value, const char[
     g_hQueue.GetArray(0, queued);
     Nodex_DebugResponse(NODEX_DEBUG_EVENTS, queued.label, status, error);
 
-    // Not reached, throttled, or failing: the agent may take it later.
-    if (status == 0 || status == 429 || status >= 500)
+    if (Nodex_IsRetryable(status))
     {
-        if (g_iRetrySeconds == 0)
-        {
-            if (status == 0)
-            {
-                LogError("could not reach the agent with the %s, retrying: %s", queued.label, error);
-            }
-            else
-            {
-                LogError("the agent could not take the %s (HTTP %d), retrying", queued.label, status);
-            }
-        }
-
-        g_iRetrySeconds = g_iRetrySeconds == 0 ? 1 : g_iRetrySeconds * 2;
-        if (g_iRetrySeconds > NODEX_MAX_RETRY_SECONDS)
-        {
-            g_iRetrySeconds = NODEX_MAX_RETRY_SECONDS;
-        }
-
-        // Kept across map changes, so the queue never stalls; g_bSending holds the queue until it fires.
-        CreateTimer(float(g_iRetrySeconds), Nodex_ClientOnRetryTimer);
+        Nodex_ClientRetry(queued.label, status, error);
         return;
     }
 
@@ -225,7 +205,7 @@ public void Nodex_ClientOnResponse(HTTPResponse response, any value, const char[
     // from a token that is not this server's current one (401).
     char refusal[96];
     FormatEx(refusal, sizeof(refusal), "%s %d", queued.label, status);
-    if ((status < 200 || status >= 300) && g_hRefusals.SetValue(refusal, true, false))
+    if (!Nodex_IsSuccess(status) && g_hRefusals.SetValue(refusal, true, false))
     {
         LogError("the agent refused the %s (HTTP %d), dropped it (logged once a map)", queued.label, status);
     }
@@ -236,6 +216,63 @@ public void Nodex_ClientOnResponse(HTTPResponse response, any value, const char[
     g_iRetrySeconds = 0;
     g_bSending      = false;
     Nodex_ClientSendNext();
+}
+
+/**
+ * Sends the oldest request again after a wait. Only the first failure in a row is logged.
+ */
+void Nodex_ClientRetry(const char[] label, int status, const char[] error)
+{
+    if (g_iRetrySeconds == 0)
+    {
+        if (status == 0)
+        {
+            LogError("could not reach the agent with the %s, retrying: %s", label, error);
+        }
+        else
+        {
+            LogError("the agent could not take the %s (HTTP %d), retrying", label, status);
+        }
+    }
+
+    g_iRetrySeconds = Nodex_NextRetrySeconds(g_iRetrySeconds);
+
+    // Kept across map changes, so the queue never stalls; g_bSending holds the queue until it fires.
+    CreateTimer(float(g_iRetrySeconds), Nodex_ClientOnRetryTimer);
+}
+
+public Action Nodex_ClientOnRetryTimer(Handle timer)
+{
+    g_bSending = false;
+    Nodex_ClientSendNext();
+
+    return Plugin_Stop;
+}
+
+bool Nodex_IsSuccess(int status)
+{
+    return status >= 200 && status < 300;
+}
+
+/**
+ * Whether the agent may take the same request later: it was not reached (0), throttles, or is failing.
+ */
+bool Nodex_IsRetryable(int status)
+{
+    return status == 0 || status == 429 || status >= 500;
+}
+
+/**
+ * Returns how long to wait after another failure in a row, when the last wait was seconds, or 0 for the first failure.
+ */
+int Nodex_NextRetrySeconds(int seconds)
+{
+    if (seconds == 0)
+    {
+        return 1;
+    }
+
+    return seconds * 2 > NODEX_MAX_RETRY_SECONDS ? NODEX_MAX_RETRY_SECONDS : seconds * 2;
 }
 
 /**
@@ -301,12 +338,4 @@ void Nodex_DebugResponse(int level, const char[] label, int status, const char[]
     }
 
     PrintToServer("[Nodex] HTTP %d for the %s", status, label);
-}
-
-public Action Nodex_ClientOnRetryTimer(Handle timer)
-{
-    g_bSending = false;
-    Nodex_ClientSendNext();
-
-    return Plugin_Stop;
 }
