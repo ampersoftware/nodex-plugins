@@ -27,7 +27,7 @@
 // Game events can fire inside one another, each with JSON and text buffers of its own.
 #pragma dynamic 32768
 
-#define PLUGIN_VERSION "0.1.0"
+#define PLUGIN_VERSION "0.1.1"
 
 #include "nodex/games.sp"
 #include "nodex/json.sp"
