@@ -56,8 +56,9 @@ game's adapter therefore run only with its `--game`.
 A tag `sourcemod-v<version>` publishes a release zip:
 
 - the compiled plugin;
-- the plugin's sources (`nodex.sp` and `nodex/`);
-- the Linux REST in Pawn extension at `RIPEXT_VERSION`.
+- the plugin's sources (`nodex.sp` and `nodex/`).
+
+The zip does not include the REST in Pawn extension: server owners install it themselves.
 
 Bump `PLUGIN_VERSION` in `scripting/nodex.sp` to match the tag.
 
@@ -223,6 +224,6 @@ is not built yet; keep it apart from the outbox, with no queueing and no automat
   internals use `Nodex_Client…`.
 - JSON handles are owned explicitly: functions that take a `JSONObject` document that they take ownership and
   `delete` it. ripext frees an `HTTPRequest` itself once it is sent (`Post`, `Put`, `Patch`).
-- The REST in Pawn includes are vendored in `scripting/include/` (version 1.3.2). When upgrading, update them together
-  with `RIPEXT_VERSION` in the workflow.
+- The REST in Pawn includes are vendored in `scripting/include/` (version 1.3.2). When upgrading, update the
+  required version in `README.md` too.
 - Comments explain why something is done, not what it does. Log messages are lowercase sentences.

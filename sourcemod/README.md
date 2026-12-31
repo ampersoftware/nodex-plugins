@@ -4,8 +4,8 @@ Reports what happens on a game server, and what is on the map, to the Nodex agen
 2, Counter-Strike: Source, Counter-Strike: Global Offensive, Day of Defeat: Source, Left 4 Dead and Left 4 Dead 2. In
 other Source games it reports maps, players and chat.
 
-Requires SourceMod 1.12 and the [REST in Pawn](https://github.com/ErikMinekus/sm-ripext) extension, which the release
-zip bundles for Linux.
+Requires SourceMod 1.12 and the [REST in Pawn](https://github.com/ErikMinekus/sm-ripext) extension, 1.3.2 or
+later. The release zip does not include the extension, so install it separately.
 
 The plugin speaks the [Nodex game protocol](../protocol/README.md), which describes every field, and needs an agent that
 supports it. Each game has [a page](../protocol/examples/README.md#games) with an example of each message.
@@ -104,8 +104,8 @@ The token is never printed, but chat, player names and SteamIDs are.
 spcomp -i include nodex.sp
 ```
 
-Run it from `scripting/`. The REST in Pawn includes are vendored in `scripting/include/`. When you upgrade the
-extension, update them along with `RIPEXT_VERSION` in `.github/workflows/sourcemod.yml`.
+Run it from `scripting/`. The REST in Pawn includes are vendored in `scripting/include/`. When you update
+them, change the version required at the top of this page to match.
 
-CI compiles every pull request and push to `main`. To publish a release with the bundled extension, push a tag
-`sourcemod-v<version>`, and bump `PLUGIN_VERSION` in `nodex.sp` to match.
+CI compiles every pull request and push to `main`. To publish a release, push a tag `sourcemod-v<version>`, and
+bump `PLUGIN_VERSION` in `nodex.sp` to match.
